@@ -12,7 +12,7 @@ flowchart LR
   triage["2. Nightly triage<br/>suggests the start label<br/>and the worker"]
   start(["3. YOU: start it<br/>add ready:lite, ready<br/>or ready:ultra"]):::person
   devin["Devin<br/>starts at once;<br/>takes every ultra ticket"]:::worker
-  claude["Claude<br/>checks every 2 hours;<br/>lite and normal tickets"]:::worker
+  claude["Claude<br/>checks every hour;<br/>lite and normal tickets"]:::worker
   pr["5. Pull request<br/>on a branch, tested,<br/>linked to the ticket,<br/>with a receipt"]
   merge(["6. YOU: merge<br/>tap Merge, or label<br/>automerge for the daily sweep"]):::person
 
