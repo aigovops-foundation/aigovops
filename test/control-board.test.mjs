@@ -142,3 +142,13 @@ test("board: it only reads, whatever it is given", async () => {
   await buildBoard({ gh, config, now: NOW });
   assert.deepEqual(writes, []);
 });
+
+test("review: one reviewer's later clean review does not hide another's unposted flags", () => {
+  const devin = { login: "devin-ai-integration[bot]" };
+  const copilot = { login: "copilot-pull-request-reviewer[bot]" };
+  const state = reviewState([
+    { user: devin, state: "COMMENTED", body: "Devin Review found 1 potential issue. 1 flag not posted on this PR." },
+    { user: copilot, state: "COMMENTED", body: "Copilot reviewed 3 files and found no issues." },
+  ], []);
+  assert.equal(state.toRead, 1);
+});

@@ -92,8 +92,11 @@ export function mainState(runs = []) {
 // it found something it did not post has still found something.
 export function reviewState(reviews = [], comments = []) {
   const posted = comments.filter((c) => REVIEW_BOTS.has(c.user?.login) && !c.in_reply_to_id).length;
-  const last = reviews.filter((r) => REVIEW_BOTS.has(r.user?.login) && r.body).at(-1);
-  const hidden = Number(/(\d+) flags? not posted/i.exec(last?.body || "")?.[1] || 0);
+  // Each reviewer's own latest summary counts, so one bot's clean review cannot hide another's flags.
+  const latest = new Map();
+  for (const r of reviews) if (REVIEW_BOTS.has(r.user?.login) && r.body) latest.set(r.user.login, r);
+  const hidden = [...latest.values()].reduce((n, r) => n + Number(/(\d+) flags? not posted/i.exec(r.body)?.[1] || 0), 0);
+  const last = [...latest.values()].at(-1);
   const requested = new Map();
   for (const r of reviews) {
     if (!r.user || r.state === "COMMENTED" || r.state === "PENDING") continue;
