@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { evaluateAutomerge, getAll, publicView, redactReason, renderDigest, runSweep, tokenFor } from "../scripts/estate-sweep.mjs";
 
 const config = { automergeLabel: "automerge", holdLabels: ["hold", "do-not-merge", "blocked"], maxMergesPerRun: 10,
@@ -188,4 +189,27 @@ test("the timeline is read past its first 100 entries, so a late label still cou
   assert.equal(res.data.at(-1).event, "labeled");
   const capped = await getAll(async () => ({ status: 200, data: Array(100).fill({}) }), "/x", 2);
   assert.equal(capped.status, 206);
+});
+
+const claudeWorkflow = readFileSync(new URL("../.github/workflows/estate-sweep.yml", import.meta.url), "utf8")
+  .split("\n  claude:\n")[1];
+const claudeSteps = claudeWorkflow.split(/\n(?=      - )/).slice(1);
+
+test("Claude's checkout, artifacts and analysis still require both inputs", () => {
+  assert.match(claudeWorkflow, /HAS_KEY: \$\{\{ secrets\.ANTHROPIC_API_KEY != '' \}\}/);
+  assert.match(claudeWorkflow, /HAS_DIGEST_ISSUE: \$\{\{ needs\.sweep\.outputs\.digest_issue != '' \}\}/);
+  const actions = claudeSteps.filter((s) => s.includes("uses:"));
+  assert.equal(actions.length, 3);
+  for (const s of actions) assert.match(s, /if: env\.HAS_KEY == 'true' && env\.HAS_DIGEST_ISSUE == 'true'/);
+});
+
+test("Claude's skip notices name each missing input without printing values", () => {
+  const notices = claudeSteps.filter((s) => s.includes("::notice::"));
+  assert.equal(notices.length, 2);
+  for (const [flag, input] of [["HAS_KEY", "ANTHROPIC_API_KEY"], ["HAS_DIGEST_ISSUE", "digest_issue"]]) {
+    const notice = notices.find((s) => s.includes(`if: env.${flag} != 'true'`));
+    assert.ok(notice, `independent notice for ${input}, including when both inputs are missing`);
+    assert.match(notice.split("run:")[1], new RegExp(input));
+    assert.doesNotMatch(notice.split("run:")[1], /\$|`/, "log only literal text, never input values");
+  }
 });
