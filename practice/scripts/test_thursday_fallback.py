@@ -5,6 +5,11 @@ community platform does not serve (its Thursday card lives on the front page, po
 JavaScript on, assets/thursday.js rewrites the href to joinUrl, so only a no-JS reader (or an empty
 joinUrl) ever met the dead link.
 
+Café Walk run 14: the fallback then pointed at the platform's front page, which shows a stranger no
+join link (the Thursday card is on portal.html, behind sign-in), while the site's community.html
+fallback points back here. Thursday follows the Luma calendar since #48, and the time fallback on
+the line above already names luma.com/aigovops, so the join fallback points there too.
+
 It also runs assets/thursday.js in Node at fixed clocks to check window.THURSDAY.skip: a listed date
 is stepped past (also consecutive ones), an empty list changes nothing, and a Luma event on a skipped
 day is ignored. Issue #47: 26 Nov 2026 (US Thanksgiving) was advertised with a live Join link.
@@ -34,7 +39,8 @@ m = re.search(r'data-thursday="join"\s+href="([^"]+)"', MD)
 check(bool(m), "THURSDAY.md has a data-thursday=join link with a fallback href")
 href = m.group(1) if m else ""
 check("events.html" not in href, f"fallback is not the non-existent events.html ({href})")
-check(href.startswith("https://community.aigovops-foundation.com/"), "fallback points at the community platform")
+check(href.rstrip("/") == "https://luma.com/aigovops", f"fallback points at the Luma calendar ({href})")
+check("luma.com/aigovops" in MD.split('data-thursday="time"')[1].split("</span>")[0], "the time fallback names the same calendar")
 
 # Runs thursday.js with a frozen clock and an optional stubbed Luma answer; prints next.iso.
 HARNESS = r"""
