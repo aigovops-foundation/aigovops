@@ -19,6 +19,7 @@ body:
         - umbrella-govops
         - aigovops-lantern
         - aigovops-vendor-rfi
+        - next-gig-ai
         - other / not sure
     validations:
       required: true
