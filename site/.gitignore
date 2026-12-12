@@ -1,0 +1,7 @@
+*.pyc
+__pycache__/
+node_modules/
+/test-results/personas/
+
+# Floorplan map (CLAUDE.md): never committed or served
+floorplan/
