@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://plausible.io https://www.aigovops-foundation.com https://community.aigovops-foundation.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; frame-src https://aigovops-foundation.github.io https://buy.stripe.com; connect-src 'self' https://plausible.io https://community.aigovops-foundation.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://plausible.io https://www.aigovops-foundation.com https://community.aigovops-foundation.com https://wajo.ai; style-src 'self' 'unsafe-inline' https://wajo.ai; font-src 'self' https://wajo.ai; img-src 'self' data: https:; frame-src https://aigovops-foundation.github.io https://buy.stripe.com https://wajo.ai; connect-src 'self' https://plausible.io https://community.aigovops-foundation.com https://raw.githubusercontent.com https://wajo.ai; object-src 'none'; base-uri 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Forty-five minutes at Knight Capital — the deploy is the decision | AiGovOps Foundation</title>
   <meta name="description" content="In 2012 a faulty deploy sent $7 billion of unintended orders in 45 minutes and cost Knight Capital $440 million and the firm. No LLM anywhere. The gate it needed is the one your agent needs today: the deploy is a consequential action, and it gets a rule, a kill switch and a rehearsed way back." />
@@ -16,27 +16,44 @@
   <meta property="og:url" content="https://www.aigovops-foundation.com/blog/forty-five-minutes-at-knight.html" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="author" content="Bob Rapp" />
-  <link rel="stylesheet" href="../css/style.css?v=20261011b" />
+  <link rel="stylesheet" href="../css/style.css?v=20261119a" />
   <!-- M6b garden-warm skin (shared system) -->
-  <link rel="stylesheet" href="/fonts/fonts.css?v=20261011b" />
-  <link rel="stylesheet" href="../css/garden.css?v=20261011b" />
-  <link rel="stylesheet" href="../css/wren-cafe.css?v=20261011b" />
+  <link rel="stylesheet" href="/fonts/fonts.css?v=20261119a" />
+  <link rel="stylesheet" href="../css/garden.css?v=20261119a" />
+  <link rel="stylesheet" href="../css/wren-cafe.css?v=20261119a" />
   <script defer data-domain="aigovops-foundation.com" src="https://plausible.io/js/script.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
     "headline": "Forty-five minutes at Knight Capital — the deploy is the decision",
+    "description": "In 2012 a faulty deploy sent $7 billion of unintended orders in 45 minutes and cost Knight Capital $440 million and the firm. No LLM anywhere. The gate it needed is the one your agent needs today: the deploy is a consequential action, and it gets a rule, a kill switch and a rehearsed way back.",
     "datePublished": "2026-09-29",
-    "author": { "@type": "Person", "name": "Bob Rapp" },
+    "dateModified": "2026-09-29",
+    "author": {
+      "@type": "Person",
+      "name": "Bob Rapp",
+      "@id": "https://www.aigovops-foundation.com/founders.html#bob-rapp",
+      "url": "https://www.aigovops-foundation.com/founders.html#bob"
+    },
     "publisher": {
       "@type": "Organization",
+      "@id": "https://www.aigovops-foundation.com/#organization",
       "name": "AiGovOps Foundation",
-      "logo": { "@type": "ImageObject", "url": "https://www.aigovops-foundation.com/images/logo.png" }
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://www.aigovops-foundation.com/images/logo.png"
+      }
     },
-    "image": "/images/blog/what-is-aigovops.webp",
+    "image": "https://www.aigovops-foundation.com/images/story-default.png",
     "mainEntityOfPage": "https://www.aigovops-foundation.com/blog/forty-five-minutes-at-knight.html",
-    "url": "https://www.aigovops-foundation.com/blog/forty-five-minutes-at-knight.html"
+    "url": "https://www.aigovops-foundation.com/blog/forty-five-minutes-at-knight.html",
+    "inLanguage": "en",
+    "isPartOf": {
+      "@type": "Blog",
+      "@id": "https://www.aigovops-foundation.com/blog.html#blog",
+      "name": "AiGovOps Foundation blog"
+    }
   }
   </script>
   <style>
@@ -52,7 +69,8 @@
     /* footer-brand's mission paragraph is not the motto — keep it readable */
     .footer-brand p:nth-of-type(2) { font-size: .85rem; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--garden-on-dark-dim); }
   </style>
-</head>
+<script defer src="https://wajo.ai/widget/loader.js" data-wajo-widget="29bf697e-e4df-45fa-9b6f-1445de323fbf"></script>
+  </head>
 <body>
 
 <header class="site-header">
@@ -84,7 +102,7 @@
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:.9rem">
       <span style="font-weight:600;color:var(--text)">Bob Rapp</span>
       <span>&middot;</span><span>September 2026</span>
-      <span>&middot;</span><span>2 min read</span>
+      <span>&middot;</span><span>3 min read</span>
     </div>
   </header>
 
@@ -93,8 +111,8 @@
   <div class="post-body" style="font-size:1.05rem;line-height:1.75;color:var(--text)">
 <p style="margin-bottom:20px">On the morning of 1 August 2012, Knight Capital deployed new trading software. Something in the
 deploy was wrong. For forty-five minutes the firm&rsquo;s systems sent roughly $7 billion of orders
-nobody intended, and by the time they were stopped Knight had lost $440 million — more than it
-could absorb. The SEC settled for $12 million; the firm was forced into a merger and effectively
+nobody intended, and by the time they were stopped Knight had lost $440 million (Knight&rsquo;s own
+estimate; the SEC later put it at more than $460 million) — more than it could absorb. The SEC settled for $12 million; the firm was forced into a merger and effectively
 ceased to exist. This is VH-056 in the Foundation&rsquo;s hundred verified AI harms.</p>
 <p style="margin-bottom:20px">There is no large language model in this story. It is in the corpus anyway, because the lesson
 predates the technology and outlives it: <em>the deploy is the decision.</em> Everything that happened in
@@ -150,6 +168,6 @@ Knight was at 09:29. Sit down. What brought you in?</p>
   </div>
 </footer>
 
-<script src="../js/main.js?v=20261011b"></script>
+<script src="../js/main.js?v=20261119a"></script>
 </body>
 </html>

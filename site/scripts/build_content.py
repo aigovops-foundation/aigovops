@@ -12,6 +12,8 @@ Ken writes Markdown with three lines of front matter and never touches HTML, a P
     summary: One sentence for the card and the feed.   # optional; default first paragraph
     image: https://…              # optional; default the Foundation logo
     slug: doing-ai-better-september   # optional; default from the filename
+    source: https://…             # optional; the original source the story retells (a court record, a report)
+    source_title: The words on the link   # optional; default "Open the original source"
     ---
     The story, in Markdown.
 
@@ -27,9 +29,11 @@ In CI:        .github/workflows/publish-content.yml runs this on every push to c
 import datetime as dt
 import glob
 import html
+import json
 import os
 import re
 import sys
+from urllib.parse import urlsplit
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORIES = os.path.join(ROOT, "content", "stories")
@@ -103,6 +107,100 @@ def month_year(d):
     return dt.date.fromisoformat(d).strftime("%B %Y")
 
 
+# The skeleton's closing box says "Read the full article" and links nothing. A story that names its
+# original source (`source:` in the front matter) gets that box with a true label and a real link.
+# A story without `source:` keeps the skeleton's box exactly as it is.
+FULL_ARTICLE_BOX = re.compile(r'(<p style="[^"]*">)Read the full article(</p>\s*<p style="[^"]*">)[^<]*(</p>)\s*(</div>)')
+SOURCE_LINK_STYLE = "display:inline-block;padding:12px 0;color:var(--teal-accessible);font-weight:600;text-decoration:underline"
+
+
+def _http_url(url):
+    """One absolute http(s) address with a host, holding nothing an address cannot (spaces, double quotes,
+    angle brackets, control characters). An apostrophe is allowed: it is valid in a path, and the href is escaped."""
+    if re.search(r'[\s"<>\x00-\x1f\x7f]', url):
+        return False
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    return parts.scheme in ("http", "https") and bool(parts.hostname)
+
+
+def source_box(t, meta):
+    """Turn the skeleton's closing box into a link to the story's original source."""
+    where = meta.get("path") or meta["slug"]
+    url = meta["source"]
+    # Front matter is ours, but it lands in an href on a public page: one http(s) URL or the build stops.
+    if not _http_url(url):
+        raise SystemExit(f"{where}: 'source:' must be one http(s) URL, got {url!r}")
+    label = html.escape(meta.get("source_title") or "Open the original source")
+    link = f'<a href="{html.escape(url)}" style="{SOURCE_LINK_STYLE}">{label} &rarr;</a>'
+    t, n = FULL_ARTICLE_BOX.subn(
+        lambda m: (m.group(1) + "Read the original source" + m.group(2)
+                   + "This is an editorial summary. The original source is linked below." + m.group(3)
+                   + "\n    " + link + "\n  " + m.group(4)),
+        t, count=1)
+    if n != 1:
+        raise SystemExit(f"{where}: 'source:' is set, but {os.path.relpath(TEMPLATE, ROOT)} has no "
+                         "\"Read the full article\" box to put the link in")
+    return t
+
+
+# Structured data for a post (2026-12-07). The skeleton's JSON-LD used to be patched by string
+# replacement, which left three faults on every generated post: the headline carried HTML entities
+# (&#x27;), the image was the skeleton's own picture rather than the story's, and the author had no
+# link to the founders page. It is now built as data and serialised with json.dumps, so nothing a
+# story says can break out of the <script> block.
+FOUNDER_IDS = {
+    "Ken Johnston": (f"{SITE}/founders.html#ken-johnston", f"{SITE}/founders.html#ken"),
+    "Bob Rapp": (f"{SITE}/founders.html#bob-rapp", f"{SITE}/founders.html#bob"),
+}
+LD_BLOCK = re.compile(r'(<script type="application/ld\+json">\n)(.*?)(\n  </script>)', re.S)
+
+
+def absolute_image(image):
+    if isinstance(image, str) and image.startswith("/") and not image.startswith("//"):
+        return SITE + image
+    return image if isinstance(image, str) and _http_url(image) else DEFAULT_IMAGE
+
+
+def post_jsonld(meta):
+    url = f"{SITE}/blog/{meta['slug']}.html"
+    author = {"@type": "Person", "name": meta["author"]}
+    if meta["author"] in FOUNDER_IDS:
+        author["@id"], author["url"] = FOUNDER_IDS[meta["author"]]
+    data = {
+        "@context": "https://schema.org",
+        "@type": "BlogPosting",
+        "headline": meta["title"],
+        "description": meta["summary"],
+        "datePublished": meta["date"],
+        "dateModified": meta.get("modified", meta["date"]),
+        "author": author,
+        "publisher": {
+            "@type": "Organization",
+            "@id": f"{SITE}/#organization",
+            "name": "AiGovOps Foundation",
+            "logo": {"@type": "ImageObject", "url": f"{SITE}/images/logo.png"},
+        },
+        "image": absolute_image(meta["image"]),
+        "mainEntityOfPage": url,
+        "url": url,
+        "inLanguage": "en",
+        "isPartOf": {"@type": "Blog", "@id": f"{SITE}/blog.html#blog", "name": "AiGovOps Foundation blog"},
+    }
+    text = json.dumps(data, ensure_ascii=False, indent=2)
+    text = text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    return "\n".join("  " + line for line in text.splitlines())
+
+
+def set_post_jsonld(t, meta):
+    t, n = LD_BLOCK.subn(lambda m: m.group(1) + post_jsonld(meta) + m.group(3), t, count=1)
+    if n != 1:
+        raise SystemExit(f"{os.path.relpath(TEMPLATE, ROOT)} has no JSON-LD block to fill")
+    return t
+
+
 def render_post(meta):
     t = open(TEMPLATE, encoding="utf-8").read()
     title = html.escape(meta["title"])
@@ -114,15 +212,17 @@ def render_post(meta):
     old_url = re.search(r'<link rel="canonical" href="(.*?)" />', t).group(1)
     old_img = re.search(r'<meta property="og:image" content="(.*?)" />', t).group(1)
     t = t.replace(old_title, title).replace(old_desc, desc).replace(old_url, url).replace(old_img, html.escape(meta["image"]))
-    t = re.sub(r'"datePublished": "[^"]+"', f'"datePublished": "{meta["date"]}"', t)
     t = re.sub(r'<meta name="author" content="[^"]+" />', f'<meta name="author" content="{html.escape(meta["author"])}" />', t)
-    t = re.sub(r'"author": \{ "@type": "Person", "name": "[^"]+" \}', f'"author": {{ "@type": "Person", "name": "{html.escape(meta["author"])}" }}', t)
+    t = set_post_jsonld(t, meta)
     # visible header: author · month · read time
     t = re.sub(r'(<span style="font-weight:600;color:var\(--text\)">)[^<]+(</span>)', rf'\g<1>{html.escape(meta["author"])}\g<2>', t, count=1)
     t = re.sub(r'(<span>&middot;</span><span>)[^<]+(</span>\s*<span>&middot;</span><span>)[^<]+(</span>)',
                rf'\g<1>{month_year(meta["date"])}\g<2>{meta["minutes"]} min read\g<3>', t, count=1)
     # hero image alt
     t = re.sub(r'(<img src=")[^"]+(" alt=")[^"]*(" loading="lazy" style="width:100%)', rf'\g<1>{html.escape(meta["image"])}\g<2>{title}\g<3>', t, count=1)
+    # closing box: before the body goes in, so nothing a story says can be mistaken for the skeleton's box
+    if meta.get("source"):
+        t = source_box(t, meta)
     # body: everything inside the post-body div
     body_html = render_md(meta["body_md"])
     t = re.sub(r'(<div class="post-body"[^>]*>)(.*?)(\n  </div>)', lambda m: m.group(1) + "\n" + body_html + m.group(3), t, count=1, flags=re.S)
@@ -417,6 +517,7 @@ def render_translations(metas):
             tm = parse_text(md, m["slug"], m["date"], m.get("image"))
             page = render_post(tm)
             page = page.replace('<html lang="en">', f'<html lang="{lang}">', 1)
+            page = page.replace('"inLanguage": "en"', f'"inLanguage": "{lang}"', 1)
             page = page.replace(f'{SITE}/blog/{m["slug"]}.html', f'{SITE}/blog/{lang}/{m["slug"]}.html')
             page = page.replace('href="../', 'href="../../').replace('src="../', 'src="../../')
             page = page.replace('<div class="post-body"', f'<p class="lang-switch"><a href="../{m["slug"]}.html" hreflang="en">Read in English →</a></p>\n  <div class="post-body"', 1)
@@ -456,7 +557,8 @@ def main():
     os.makedirs(os.path.join(ROOT, "blog"), exist_ok=True)
     for m in metas:
         out = os.path.join(ROOT, "blog", f"{m['slug']}.html")
-        open(out, "w", encoding="utf-8").write(render_post(m))
+        page = render_post(m)   # render BEFORE opening: open(…, "w") empties the file, so a story the build rejects must fail first
+        open(out, "w", encoding="utf-8").write(page)
         print(f"build_content: blog/{m['slug']}.html  ({m['date']}, {m['minutes']} min, {m['author']})")
     update_index(metas)          # zero stories -> an empty marker block, never a stale card
     update_feed(metas)

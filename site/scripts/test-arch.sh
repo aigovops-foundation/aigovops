@@ -45,7 +45,9 @@ import re, os, sys, glob
 repo = sys.argv[1]
 os.chdir(repo)
 TPL = "$" + "{"  # JS template-literal marker (split so bash 3.2 heredoc scan never sees it)
-pages = sorted(glob.glob("*.html") + glob.glob("blog/**/*.html", recursive=True))
+# Search Console ownership files (googleXXXXXXXXXXXXXXXX.html, one line of text) are not pages.
+pages = sorted(p for p in glob.glob("*.html") + glob.glob("blog/**/*.html", recursive=True)
+               if not re.fullmatch(r"google[0-9a-f]{16}\.html", p))
 
 def read(p): return open(p, encoding="utf-8", errors="replace").read()
 def no_scripts(s): return re.sub(r"<script\b.*?</script>", "", s, flags=re.S | re.I)
@@ -205,6 +207,22 @@ done <<< "$LINES"
 # (Café Walk run 5). Kept as a plain grep so bash never has to carry an escape.
 echo ""
 echo "  [thursday fallback]"
+# Since practice #48 (2026-11-20) the date and time come from the next Luma event, so the text
+# shown before thursday.js runs (and to readers without JavaScript) must not promise a fixed hour.
+if grep -E 'data-thursday="line"[^<]*>[^<]*[0-9]{1,2}:[0-9]{2}' community.html >/dev/null || grep -q '"startTime"' community.html; then
+  check "community.html: Thursday fallback and JSON-LD state no fixed hour" "no"
+else
+  check "community.html: Thursday fallback and JSON-LD state no fixed hour" "ok"
+fi
+# Café Walk run 15: the persona pages (visible steps and FAQPage JSON-LD) and llms.txt still
+# promised "Thursdays at 15:00 Pacific" while Luma listed no meeting. Point at the Thursday page.
+# Any clock time on a persona page is a fixed promise (#273 missed two answer paragraphs that said
+# "meeting at 15:00"), so the persona pages are held to no "HH:MM" at all.
+if grep -lE '[0-9]{1,2}:[0-9]{2}' for-*.html 2>/dev/null | grep -q . || grep -lE 'Thursdays? (meeting )?(is |at )?15:00|Thursdays at 15:00' llms.txt llms-full.txt scripts/build-llms-txt.mjs 2>/dev/null | grep -q .; then
+  check "persona pages and llms.txt state no fixed Thursday hour" "no"
+else
+  check "persona pages and llms.txt state no fixed Thursday hour" "ok"
+fi
 if grep -q 'community.aigovops-foundation.com/events.html' community.html; then
   check "community.html: Thursday join fallback is not the dead events.html" "no"
 else

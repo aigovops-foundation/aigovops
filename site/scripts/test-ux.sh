@@ -37,7 +37,9 @@ import re, os, sys, glob
 
 repo = sys.argv[1]
 os.chdir(repo)
-pages = sorted(glob.glob("*.html") + glob.glob("blog/*.html"))
+# Search Console ownership files (googleXXXXXXXXXXXXXXXX.html, one line of text) are not pages.
+pages = sorted(p for p in glob.glob("*.html") + glob.glob("blog/*.html")
+               if not re.fullmatch(r"google[0-9a-f]{16}\.html", p))
 
 def read(p): return open(p, encoding="utf-8", errors="replace").read()
 
@@ -60,7 +62,7 @@ def nav_labels(p):
 
 # ── 1. nav consistency ────────────────────────────────────────────────────
 section("M15 homepage nav; interior main-nav labels+order match library.html")
-home_ref = ["Library", "Meetings", "Newsletter", "Give", "Become a member"]
+home_ref = ["Library", "Meetings", "Newsletter", "Give", "Sponsor", "Become a member"]
 home = nav_labels("index.html")
 emit("nav: index.html (M15 porch)",
      "ok" if home == home_ref else f"expected {' | '.join(home_ref)}; got {' | '.join(home or [])}")
@@ -79,6 +81,8 @@ for p in NON_STUBS:
         emit(f"nav: {p}", "main-nav missing")
     elif labels == ref:
         emit(f"nav: {p}")
+    elif p == "sponsor.html":  # carries the home nav by design (scripts/test-sponsor.py)
+        emit(f"nav: {p} (home nav)", "ok" if labels == home_ref else f"expected {' | '.join(home_ref)}; got {' | '.join(labels)}")
     else:
         emit(f"nav: {p}", f"labels/order differ: {' | '.join(labels)}")
 

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-30T07:05:27Z",
+  "updated": "2026-12-11T07:06:16Z",
   "feed_health": {
     "bob": {
       "ok": true,
@@ -10,93 +10,101 @@
     "ken": {
       "ok": true,
       "fetched": 10,
-      "published": 1,
+      "published": 2,
       "error": null
     }
   },
   "bob": [
     {
-      "title": "A spreadsheet can become a decision system before anyone calls it AI. Problem Citizen-built models in spreadsheets, BI, and low-co...",
-      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7521693140731305985-b1pj",
-      "date": "Thu, 29 Oct 2026 22:03:11 GMT",
-      "summary": "A spreadsheet can become a decision system before anyone calls it AI. Problem Citizen-built models in spreadsheets, BI, and low-code tools can steer pricing, staffing, benefits, or access. Solution Gate the path: personal file → reviewed model → operational system. Record a named",
+      "title": "Rock and roll legends",
+      "link": "https://www.linkedin.com/posts/bobrapp_rock-and-roll-legends-activity-7536914028397383681-euyF",
+      "date": "Thu, 10 Dec 2026 22:05:33 GMT",
+      "summary": "Rock and roll legends",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "Post 5/16 Problem: “EU-hosted” ≠ every inference, log, retrieval, support or review region. Solution: Map each step → region/provi...",
-      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7521556824253341696-EXpB",
-      "date": "Thu, 29 Oct 2026 13:01:31 GMT",
-      "summary": "Post 5/16 Problem: “EU-hosted” ≠ every inference, log, retrieval, support or review region. Solution: Map each step → region/provider; name subprocessors and review queues; document transfer basis; evidence residency settings; test failover; block unapproved routes; assign an own",
+      "title": "IP rights are a release gate—not cleanup. Distributed Cross-Border Peer Review makes clearance evidence auditable. Problem / Solut...",
+      "link": "https://www.linkedin.com/posts/bobrapp_ip-rights-are-a-release-gatenot-cleanup-activity-7536912955678953474-EFLC",
+      "date": "Thu, 10 Dec 2026 22:01:18 GMT",
+      "summary": "IP rights are a release gate—not cleanup. Distributed Cross-Border Peer Review makes clearance evidence auditable. Problem / Solution / Summary Clear rights before training, fine-tuning, deployment, release. Record basis per data/component: licence, assignment, permission, public",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "Freeze windows must be controls, not suggestions. PROBLEM / PROBLÈME During financial close, peak season, regulated reporting, maj...",
-      "link": "https://fr.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7521330561685200896-ZnTm",
-      "date": "Wed, 28 Oct 2026 22:02:25 GMT",
-      "summary": "Freeze windows must be controls, not suggestions. PROBLEM / PROBLÈME During financial close, peak season, regulated reporting, major public events or active incidents, freeze model, prompt, data, policy, threshold, dependency, feature and configuration changes. / Pendant ces péri",
+      "title": "Care minutes are not a reporting artefact. They are someone's shower and lunch. Problem: rostering and care-minute systems allocat...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7536882860935544833-B0WZ",
+      "date": "Thu, 10 Dec 2026 20:01:43 GMT",
+      "summary": "Care minutes are not a reporting artefact. They are someone's shower and lunch. Problem: rostering and care-minute systems allocate staff to hit a reported average, and the record shows compliant minutes while a resident waits. Solution: bind care-minute reporting to verified att",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "Generated data is not automatically anonymous. PROBLEM / 問題 Synthetic records can memorize real people or confidential rows—and di...",
-      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7521194331110567936-a3fq",
-      "date": "Wed, 28 Oct 2026 13:01:06 GMT",
-      "summary": "Generated data is not automatically anonymous. PROBLEM / 問題 Synthetic records can memorize real people or confidential rows—and distort fairness testing. 合成レコードは実在人物や機密記録を記憶し、公平性テストを歪める可能性があります。 SOLUTION / 解決策 Assign a named Data Governance Owner. Log generator/base-model version",
+      "title": "A warning that never reaches the valley is not a warning. Problem: alerting models send through channels that may be down, in a la...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7536701769792491523-gBGT",
+      "date": "Thu, 10 Dec 2026 08:02:07 GMT",
+      "summary": "A warning that never reaches the valley is not a warning. Problem: alerting models send through channels that may be down, in a language the household does not read, or to a register that no longer matches who lives there. Solution: bind every alert to a verified recipient regist",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "Resolved is not closed. PROBLEM: A fix may remove the symptom while the root cause remains. SOLUTION: For every root cause, assign...",
-      "link": "https://www.linkedin.com/posts/bobrapp_resolved-is-not-closed-problem-a-fix-may-activity-7520968478191763456-Vs59",
-      "date": "Tue, 27 Oct 2026 22:03:38 GMT",
-      "summary": "Resolved is not closed. PROBLEM: A fix may remove the symptom while the root cause remains. SOLUTION: For every root cause, assign an owner and due date. Before closure, require a same-condition re-test, a regression test, an adjacent-behaviour check, an affected-team walkthrough",
+      "title": "Different files may mean the same; near-identical files may change who acts, when, and with what consequences. PROBLEM: Text diffs...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7536686695019220992-w0f_",
+      "date": "Thu, 10 Dec 2026 07:02:13 GMT",
+      "summary": "Different files may mean the same; near-identical files may change who acts, when, and with what consequences. PROBLEM: Text diffs miss thresholds, exceptions, negations, units, jurisdictions, and defaults. SOLUTION: Canonicalize approved policy; checksum subject/action/resource/",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "Decide AI incident severity before the incident—not during the scramble. Problem: Without a written Sev-1/2/3 rubric, debate can o...",
-      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7520832480703135744-5mv-",
-      "date": "Tue, 27 Oct 2026 13:03:14 GMT",
-      "summary": "Decide AI incident severity before the incident—not during the scramble. Problem: Without a written Sev-1/2/3 rubric, debate can outpace harm. Score harm to people, scope, reversibility, and regulatory exposure. Name a 24/7 triage owner and backup; keep a standing channel; log ev",
+      "title": "A model can remain technically unchanged—and still become unsafe. PROBLEM / SOLUTION / SUMMARY Performance drift, data-quality fai...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7536550751981027328-1zp2",
+      "date": "Wed, 09 Dec 2026 22:02:02 GMT",
+      "summary": "A model can remain technically unchanged—and still become unsafe. PROBLEM / SOLUTION / SUMMARY Performance drift, data-quality failures, and silent retraining can change real-world outcomes. Monitor use-case metrics continuously; set documented drift and data-quality thresholds;",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "Risk appetite is not “low, medium, or high.” It is a deployment boundary. Problem If teams cannot answer when to stop, who decides...",
-      "link": "https://www.linkedin.com/posts/bobrapp_risk-appetite-is-not-low-medium-or-high-activity-7520605658526830593-cng8",
-      "date": "Mon, 26 Oct 2026 22:01:55 GMT",
-      "summary": "Risk appetite is not “low, medium, or high.” It is a deployment boundary. Problem If teams cannot answer when to stop, who decides, or how fast to escalate, tolerance is a slogan. Solution Set rules: • Permit: require override, monitoring, evidence, and rollback. • Escalate: paus",
+      "title": "A shared health record is not a shared permission. Problem: assistants summarising a national health record can read across a pati...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7536520955578224640-eBfJ",
+      "date": "Wed, 09 Dec 2026 20:03:38 GMT",
+      "summary": "A shared health record is not a shared permission. Problem: assistants summarising a national health record can read across a patient's history for any purpose the user claims, and access is granted to a role rather than to a reason. Solution: bind each read to a declared purpose",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "Scope is the first impact decision. / दायरा पहला प्रभाव-निर्णय है। PROBLEM / समस्या Unnamed people, rights, risks, or evidence leave “comple...",
-      "link": "https://www.linkedin.com/posts/bobrapp_scope-is-the-first-impact-decision-%E0%A4%A6%E0%A4%AF%E0%A4%B0-activity-7520470481284669440-Du6o",
-      "date": "Mon, 26 Oct 2026 13:04:46 GMT",
-      "summary": "Scope is the first impact decision. / दायरा पहला प्रभाव-निर्णय है। PROBLEM / समस्या Unnamed people, rights, risks, or evidence leave “complete” reviews blind. / नाम न हों तो “पूर्ण” समीक्षा अंधी रहती है। SOLUTION / समाधान Ask: PEOPLE—who is affected? RIGHTS—what is at stake? RISK",
+      "title": "An advisory model can authorise a spray it has never seen the field for. Problem: agronomy assistants recommend dosage and timing...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7536339031719292928-KTyj",
+      "date": "Wed, 09 Dec 2026 08:00:44 GMT",
+      "summary": "An advisory model can authorise a spray it has never seen the field for. Problem: agronomy assistants recommend dosage and timing from incomplete field data, and a confident answer becomes an instruction with residue and cost consequences. Solution: cap advisory authority at reco",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "A one-time control test is a snapshot—not assurance. Problem | 課題 Without recurring tests, approvals, access boundaries, notices,...",
-      "link": "https://www.linkedin.com/posts/bobrapp_a-one-time-control-test-is-a-snapshotnot-activity-7520243168295157760-pbJM",
-      "date": "Sun, 25 Oct 2026 22:01:31 GMT",
-      "summary": "A one-time control test is a snapshot—not assurance. Problem | 課題 Without recurring tests, approvals, access boundaries, notices, records, and recovery procedures drift. Who owns the result, exception, and fix? 一度きりのテストは保証ではなく、スナップショットです。定期テストがなければ、承認、アクセス境界、通知、記録、復旧手順は形骸化します。結果・",
+      "title": "AI operations do not degrade gracefully by accident. Problem: Efficiency erases reserve; silent collapse hides harm. Solution: For...",
+      "link": "https://www.linkedin.com/posts/bobrapp_ai-operations-do-not-degrade-gracefully-by-activity-7536324294277185536-yubH",
+      "date": "Wed, 09 Dec 2026 07:02:10 GMT",
+      "summary": "AI operations do not degrade gracefully by accident. Problem: Efficiency erases reserve; silent collapse hides harm. Solution: For each consequential service, declare trigger/mode, ordered shedding, safety protection, human fallback, and capacity/vendor reserve. Monitor continuou",
       "image": null,
       "author": "Bob Rapp"
     },
     {
-      "title": "A vendor changes an AI service. Your contract must preserve your ability to know, test, and act. PROBLEM A model, data-use, retent...",
-      "link": "https://www.linkedin.com/posts/bobrapp_a-vendor-changes-an-ai-service-your-contract-activity-7520107873461403648-CrSn",
-      "date": "Sun, 25 Oct 2026 13:03:54 GMT",
-      "summary": "A vendor changes an AI service. Your contract must preserve your ability to know, test, and act. PROBLEM A model, data-use, retention, or subprocessor change can invalidate controls before notice. This is a contract-rights issue, not an acceptance gate, dependency inventory, or v",
+      "title": "Great leader, great team, amazing work - and a bright future",
+      "link": "https://www.linkedin.com/posts/bobrapp_staff-data-engineer-activity-7536281202853343232-PuE2",
+      "date": "Wed, 09 Dec 2026 04:10:56 GMT",
+      "summary": "Great leader, great team, amazing work - and a bright future - come join",
       "image": null,
       "author": "Bob Rapp"
     }
   ],
   "ken": [
+    {
+      "title": "Girish Bablani “Ken has a lot of experience around managing test and quality. He is always willing to think of new frontiers to push and how to best use technology to enhance quality.”",
+      "link": "https://www.linkedin.com/in/gbablani?trk=public_profile_recommendations",
+      "date": "",
+      "summary": "",
+      "image": null,
+      "author": "Ken Johnston"
+    },
     {
       "title": "Paul Li, Ph.D. “Ken and I were some of the first people to join the Windows 10 Core Data Science organization. Working with Ken, I always appreciated his strategic vision, and collaborative leadership style. During our time together at Microsoft, Ken consistently demonstrated a remarkable talent for balancing cutting-edge innovation with ethical considerations, particularly in his pioneering work implementing responsible AI standards across a 5,000-person organization. Any organization would be fortunate to have Ken—he brings technical excellence, ethical leadership, and a proven ability to scale data science practices across large enterprises. His rare combination of deep technical knowledg",
       "link": "https://www.linkedin.com/in/paul-l-li?trk=public_profile_recommendations",

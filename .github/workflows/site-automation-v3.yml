@@ -47,8 +47,16 @@ jobs:
           node-version: '20'
       - name: Run unit tests v1
         run: node scripts/test-unit.js
+      - name: Keep app-only drafts out of the public Pages root
+        run: |
+          test ! -e docs/mobile
+          test ! -e mobile-content
       - name: Run unit tests v3
         run: node scripts/test-unit-v3.js
+      - name: Learning pages (Rotary checker acceptance tests)
+        run: node scripts/test-learning.js
+      - name: CSP allows every external script host
+        run: bash scripts/test-csp.sh
       # Two suites, one for each half of the feed-injection defence (review council,
       # 2026-09-30). They are deliberately separate from the unit lanes: the inner half
       # is JS at the innerHTML sink, the outer half is Python in the fetcher, and
@@ -69,6 +77,10 @@ jobs:
         run: python3 scripts/test-answer-pages.py
       - name: Persona paths contract
         run: python3 scripts/test-personas.py
+      - name: Next-meeting job (offline fixture)
+        run: python3 scripts/test-next-meeting.py
+      - name: Next-meeting time line (viewer's own day and hour)
+        run: node scripts/test-next-meeting-time.js
       - name: Persona journey console error filter
         run: node scripts/test-persona-journeys.mjs --self-test
       # Keeps "this feed is broken" separable from "this founder has not posted lately".
@@ -77,6 +89,10 @@ jobs:
       # contract only fired when BOTH feeds died.
       - name: Feed health (per author, not just "both failed")
         run: python3 scripts/test-feed-health.py
+      - name: Structured data and case pages
+        run: python3 scripts/test-structured-data.py
+      - name: Every JSON-LD block parses
+        run: node scripts/test-jsonld-parse.mjs
 
   # ── Tier 1b: Message lint (promise · path · proof — plan 1.1/1.2) ───────
   message:

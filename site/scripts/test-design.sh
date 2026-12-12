@@ -28,8 +28,12 @@ GARDEN="$REPO/css/garden.css"
 
 # Page inventory: every top-level *.html + every blog/*.html.
 # (mockups/ and .backups/ are excluded by construction — globs never enter them.)
+# Search Console ownership files (googleXXXXXXXXXXXXXXXX.html, one line of text) are not pages.
 TOP_PAGES=()
-for f in "$REPO"/*.html; do TOP_PAGES+=("$(basename "$f")"); done
+for f in "$REPO"/*.html; do
+  case "$(basename "$f")" in google[0-9a-f]*.html) continue ;; esac
+  TOP_PAGES+=("$(basename "$f")")
+done
 BLOG_PAGES=()
 for f in "$REPO"/blog/*.html; do BLOG_PAGES+=("blog/$(basename "$f")"); done
 
@@ -66,7 +70,9 @@ for page in "${TOP_PAGES[@]}"; do
     check "garden.css: $page (standalone — token re-point, exempt from link)" "ok"
     continue;;
   esac
-  if grep -Eq 'href="css/garden\.css(\?v=[^"]+)?"' "$REPO/$page"; then
+  # A leading "/" is allowed: 404.html is served at any depth, so its links are
+  # root-absolute (#245).
+  if grep -Eq 'href="/?css/garden\.css(\?v=[^"]+)?"' "$REPO/$page"; then
     check "garden.css: $page" "ok"
   else
     check "garden.css: $page" "no <link> to css/garden.css"
@@ -146,6 +152,8 @@ import re, os, sys, glob
 os.chdir(sys.argv[1])
 CONSOLES = {"admin.html"}  # reduced console nav on purpose (ux-tier exception)
 for p in sorted(glob.glob("*.html")):
+    if re.fullmatch(r"google[0-9a-f]{16}\.html", p):
+        continue  # Search Console ownership file, not a page
     s = open(p, encoding="utf-8", errors="replace").read()
     if re.search(r'http-equiv="refresh"', s, re.I):
         continue  # redirect stubs carry no site nav
@@ -157,8 +165,8 @@ for p in sorted(glob.glob("*.html")):
         continue
     labels = [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", a)).strip()
               for a in re.findall(r"<a\b[^>]*>(.*?)</a>", m.group(1), re.S)]
-    if p == "index.html":
-        expected = ["Library", "Meetings", "Newsletter", "Give", "Become a member"]
+    if p in ("index.html", "sponsor.html"):  # sponsor.html carries the home nav (scripts/test-sponsor.py)
+        expected = ["Library", "Meetings", "Newsletter", "Give", "Sponsor", "Become a member"]
         if labels != expected:
             print(f"homepage nav: {p}|expected {' | '.join(expected)}; got {' | '.join(labels)}")
         else:
