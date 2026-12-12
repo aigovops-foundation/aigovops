@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 const workflow = readFileSync(new URL("../.github/workflows/pages.yml", import.meta.url), "utf8");
 const PER_ATTEMPT = '"github-pages-${{ github.run_attempt }}"';
 
-const steps = workflow.split(/\n(?=      - )/).filter((s) => s.startsWith("      - "));
+const steps = workflow.split(/\n(?=      - | {0,5}\S)/).filter((s) => s.startsWith("      - "));
 const uses = (action) => steps.filter((s) => s.includes(`uses: actions/${action}@`));
 
 test("the upload names its artifact per attempt", () => {

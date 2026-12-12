@@ -1,0 +1,75 @@
+name: Security
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "camps/ncw/**"
+      - ".github/workflows/ncw-security.yml"
+  push:
+    branches: [main]
+    paths:
+      - "camps/ncw/**"
+      - ".github/workflows/ncw-security.yml"
+  schedule:
+    # Weekly Monday 09:00 UTC sweep for advisories on the dev deps.
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+defaults:
+  run:
+    working-directory: camps/ncw
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: read
+
+jobs:
+  # CodeQL on the JavaScript surface (docs/assets/js + docs/api).
+  codeql:
+    name: CodeQL (JavaScript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v3
+        with:
+          languages: javascript
+          queries: security-and-quality
+          source-root: camps/ncw
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v3
+        with:
+          category: "/language:javascript"
+
+  # Block PRs that introduce vulnerable or restrictively licensed deps.
+  # Requires Dependency Graph to be enabled on the repo (Settings →
+  # Security & analysis). Marked continue-on-error so the absence of
+  # the feature doesn't block merges — npm-audit and CodeQL still gate.
+  dependency-review:
+    name: Dependency review
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v4
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+  # Quick npm audit on prod deps. The site has zero runtime npm deps,
+  # so this primarily guards the test harness.
+  npm-audit:
+    name: npm audit (devDependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: camps/ncw/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Run npm audit
+        run: npm audit --audit-level=high
+        continue-on-error: false
