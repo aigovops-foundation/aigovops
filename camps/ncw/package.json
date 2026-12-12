@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "htmlhint": "^1.1.4",
     "http-server": "^14.1.1",
     "linkinator": "^8.1.0"
