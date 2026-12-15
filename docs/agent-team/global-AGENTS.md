@@ -7,6 +7,7 @@ It lives in ~/agent-context, a private GitHub repo, so it is the same on every M
 ## Who does what
 - Devin is the team's manager: triage, assignment and the hardest tickets.
 - Claude is the worker (Gemini is parked for now). Fo (Wajo) is Bob's front door by text, call and email.
+- Default skill for every project: `agent-team` (in ~/agent-context/skills, linked into ~/.claude/skills).
 - Work moves through GitHub queue tickets (label `queue`). The rulebook is
   aigovops-foundation/aigovops queue/WORK.md.
 

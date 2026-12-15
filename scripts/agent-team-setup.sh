@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent team setup for Bob's Mac: Devin CLI, one shared context file for all agents,
+# Agent team setup for Bob's Mac: Devin CLI, one shared context file and default skills for all agents,
 # and the Devin, Fo and DeepWiki MCP servers. See docs/agent-team.md.
 #
 # Every step that installs or changes something asks first (y/N, default No). Nothing is sent to
@@ -13,6 +13,7 @@ CONTEXT_DIR="${CONTEXT_DIR:-$HOME/agent-context}"
 OP_ENV="$HOME/.config/agent-team/op.env"
 DEVIN_REF="${DEVIN_REF:-op://Private/Devin API key/credential}"
 TEMPLATE_URL="repos/aigovops-foundation/aigovops/contents/docs/agent-team/global-AGENTS.md"
+SKILL_URL="repos/aigovops-foundation/aigovops/contents/.claude/skills/agent-team/SKILL.md"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -65,6 +66,16 @@ if ask "Set this up now (any existing global files are kept inside the new one a
     fi
     ln -s "$CONTEXT_DIR/AGENTS.md" "$target"; ok "linked $target"
   done
+  # Default skills: the team skill, shared by every project through ~/.claude/skills.
+  mkdir -p "$CONTEXT_DIR/skills/agent-team" "$HOME/.claude/skills"
+  if [[ ! -f "$CONTEXT_DIR/skills/agent-team/SKILL.md" ]]; then
+    gh api "$SKILL_URL" -H "Accept: application/vnd.github.raw" > "$CONTEXT_DIR/skills/agent-team/SKILL.md"
+  fi
+  for skill in "$CONTEXT_DIR"/skills/*/; do
+    name="$(basename "$skill")"; link="$HOME/.claude/skills/$name"
+    if [[ -e "$link" && ! -L "$link" ]]; then skip "$link already exists, left as it is"; continue; fi
+    ln -sfn "${skill%/}" "$link"; ok "default skill: $name"
+  done
   if [[ ! -d "$CONTEXT_DIR/.git" ]]; then
     git -C "$CONTEXT_DIR" init -q && git -C "$CONTEXT_DIR" add -A && git -C "$CONTEXT_DIR" commit -qm "Shared agent context"
   fi
@@ -105,5 +116,10 @@ alias devin-team='op run --env-file $OP_ENV -- devin'
 ALIASES
   ok "open a new Terminal window to use them"
 fi
+
+say "6. Let the cloud reach this Mac"
+echo "  Claude Duet: open the Computers screen, tap Add a computer, and follow its steps on this Mac."
+echo "  Devin: Devin Desktop or 'devin' in Terminal works on this Mac; cloud Devin works in GitHub."
+echo "  Fo: works from its own cloud; on this Mac it is reached through Claude Code (step 5)."
 
 say "Done. Nothing was sent to anyone. Backups end in .bak-$STAMP."

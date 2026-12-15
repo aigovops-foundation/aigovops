@@ -56,6 +56,21 @@ it in GitHub. That is the route that fits this queue. To turn it on, in order:
   Devin's MCP (start or steer a Devin session from Claude or Gemini), Fo's MCP, and DeepWiki.
 - Keys stay in 1Password and are loaded at launch with `op run`.
 
+**The default everywhere.** The team rules (`AGENTS.md`) and the `agent-team` skill load by
+default: in this repo for Claude and Devin (both read `.claude/skills/`), and on the Mac for every
+project through `~/agent-context`. Where each agent works:
+
+| Agent | On Bob's Mac | In the cloud | How it gets the team defaults |
+|---|---|---|---|
+| Devin | Devin CLI or Devin Desktop | Devin sessions and nightly triage | Repo `AGENTS.md` and `.claude/skills`; global `~/.config/devin/AGENTS.md` |
+| Claude | Claude Code; Claude Duet reaches it once the Mac is added under Computers | Hourly queue worker, threads, routines | Repo `CLAUDE.md` and `.claude/skills`; global `~/.claude/CLAUDE.md` and `~/.claude/skills` |
+| Fo | Through Claude Code's Fo connector | Wajo agent with Gmail and calendar | Reads tickets and links; has no file of its own |
+| Gemini | Parked | Parked | Add `context.fileName` and the skill when it returns |
+
+Steps only Bob can take, in the apps: add the Mac under Claude Duet's Computers; give Devin's
+GitHub app access to the private `agent-context` repo the script creates, so cloud Devin reads the
+same rules; and keep Fo connected in Claude Duet.
+
 **Mac setup.** [scripts/agent-team-setup.sh] does the above in one paste and asks before every
 install or change.
 
