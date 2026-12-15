@@ -126,7 +126,7 @@ test("done this week and what waits on Bob", () => {
     if (path.includes("is:open+head:claude/")) return { status: 200, data: { items: [
       { repository_url: "https://api.github.com/repos/acme/site", number: 20, title: "ready pr", html_url: "p20", draft: false },
       { repository_url: "https://api.github.com/repos/acme/site", number: 21, title: "draft pr", html_url: "p21", draft: true }] } };
-    if (path.includes("is:merged+merged:>=2026-12-08+head:claude/")) return { status: 200, data: { items: [
+    if (path.includes("is:merged+merged:>=2026-12-08T12:00:00Z+head:claude/")) return { status: 200, data: { items: [
       { repository_url: "https://api.github.com/repos/acme/site", number: 19, title: "merged", html_url: "p19", pull_request: { merged_at: "2026-12-15T01:00:00Z" } }] } };
     return { status: 200, data: { items: path.startsWith("search/repositories") ? visible : [] } };
   };
@@ -136,7 +136,7 @@ test("done this week and what waits on Bob", () => {
   assert.deepEqual(by.claude.lane.done[1].crm, ["person:2"]);
   assert.deepEqual(by.devin.lane.done.map((t) => t.number), [6]);
   assert.equal(by.claude.counts.done, 2);
-  assert.ok(paths.some((p) => p.includes("closed:>=2026-12-08")));
+  assert.ok(paths.some((p) => p.includes("closed:>=2026-12-08T12:00:00Z+")));
   assert.deepEqual(board.forBob.map((t) => [t.tap, t.number]), [["Answer", 8], ["Merge", 20], ["Start", 7]]);
   assert.deepEqual(board.forBob[2].crm, ["deal:1"]);
   const md = renderMarkdown(board);

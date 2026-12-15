@@ -155,7 +155,8 @@ export function buildAgentBoard({ gh = ghCli, roster = loadRoster(), config = lo
   }
 
   // Done this week: closed queue tickets and merged agent pull requests, newest first.
-  const since = new Date(now - 7 * DAY).toISOString().slice(0, 10);
+  // Full UTC time to the second: a date-only bound would mean midnight and reach up to a day past seven days.
+  const since = new Date(now - 7 * DAY).toISOString().replace(/\.\d{3}Z$/, "Z");
   const closed = gh("GET", `search/issues?q=is:issue+is:closed+reason:completed+label:queue+closed:>=${since}+${scope}&per_page=100&sort=updated`);
   if (closed.status !== 200) unreadable.push({ what: "closed queue tickets", status: closed.status });
   else {
