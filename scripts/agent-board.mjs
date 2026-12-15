@@ -39,13 +39,15 @@ export function ticketState(labels) {
 }
 
 // Which agent a ticket belongs to. Ultra is always Devin's (WORK.md); otherwise the worker label
-// decides. With no worker label, a started ticket is Devin's (WORK.md: "a ticket with no worker
-// label is Devin's"; Fo-text tickets arrive started), and an unstarted one still has to be assigned.
+// decides. With no worker label, a ticket that was started, is running or is blocked is Devin's
+// (WORK.md: "a ticket with no worker label is Devin's"; Fo-text tickets arrive started, and blocking
+// removes the start label while triage skips blocked tickets). Only an unstarted one still has to
+// be assigned.
 export function agentForTicket(labels, roster) {
   if (labels.includes("ready:ultra")) return roster.manager;
   const agent = roster.agents.find((a) => a.workerLabel && labels.includes(a.workerLabel));
   if (agent) return agent.id;
-  return labels.some((l) => START_LABELS.has(l)) ? roster.manager : null;
+  return ticketState(labels) === "waiting" ? null : roster.manager;
 }
 
 export function agentForPull(pull, roster) {

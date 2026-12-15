@@ -30,6 +30,8 @@ test("ticket owner: ultra is Devin's, the worker label decides, a started unlabe
   // Fo-text tickets arrive with queue + ready and no worker label (TRIAGE.md), before and after a run locks them.
   assert.equal(agentForTicket(["queue", "ready"], roster), "devin");
   assert.equal(agentForTicket(["queue", "ready", "in-progress"], roster), "devin");
+  // Devin blocks it for Bob: WORK.md removes the start and lock labels, and it stays Devin's.
+  assert.equal(agentForTicket(["queue", "blocked"], roster), "devin");
 });
 
 test("pull owner: branch prefix decides; Bob's own branches belong to no agent", () => {
