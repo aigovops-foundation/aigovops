@@ -11,6 +11,13 @@
 // owner's visible repositories are listed and any missing estate repo is named. Anything that could
 // not be read is listed as unreadable, never counted as empty.
 //
+// Each agent also gets "done": queue tickets closed and agent pull requests merged in the last
+// seven days. "forBob" lists what waits on Bob's tap: a pull request out of draft (Merge), a ticket
+// with no start label (Start) and a blocked ticket (Answer). A ticket or pull request can name the
+// CRM records it moves forward with one line in its body, "crm: person:12, deal:3" (record numbers
+// only, never names); those are passed through as `crm` so the control room and the page can tie
+// agent work to a record.
+//
 // This script only reads. It writes nothing to GitHub.
 //
 // Usage: node scripts/agent-board.mjs [--json <file>] [--markdown <file>]
@@ -23,6 +30,8 @@ import { ghCli, loadConfig } from "./control-board.mjs";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const ROSTER_PATH = join(ROOT, "queue", "agents.json");
 const START_LABELS = new Set(["ready", "ready:lite", "ready:ultra"]);
+const CRM_KINDS = new Set(["person", "organization", "deal", "follow_up"]);
+const DAY = 24 * 60 * 60 * 1000;
 
 export function loadRoster(path = ROSTER_PATH) {
   return JSON.parse(readFileSync(path, "utf8"));
@@ -30,6 +39,19 @@ export function loadRoster(path = ROSTER_PATH) {
 
 const labelNames = (item) => (item.labels || []).map((l) => (typeof l === "string" ? l : l.name));
 const repoOfIssue = (issue) => (issue.repository_url || "").split("/").slice(-2).join("/");
+
+// The CRM records a ticket or pull request names: one body line "crm: person:12, deal:3". Only the
+// known kinds and plain numbers are kept, so a name typed there by mistake is dropped, not shown.
+export function crmRefs(body) {
+  const line = String(body || "").split(/\r?\n/).find((l) => /^\s*crm\s*:/i.test(l));
+  if (!line) return [];
+  const refs = [];
+  for (const part of line.replace(/^\s*crm\s*:/i, "").split(/[,\s]+/)) {
+    const m = /^([a-z_]+):(\d{1,9})$/.exec(part.trim().toLowerCase());
+    if (m && CRM_KINDS.has(m[1]) && !refs.includes(`${m[1]}:${m[2]}`)) refs.push(`${m[1]}:${m[2]}`);
+  }
+  return refs;
+}
 
 export function ticketState(labels) {
   if (labels.includes("blocked")) return "blocked";
@@ -62,7 +84,20 @@ export function queueLink(agent, owners) {
   return `https://github.com/issues?q=${encodeURIComponent(q)}`;
 }
 
-const emptyLane = () => ({ working: [], ready: [], waiting: [], blocked: [], pulls: [] });
+const emptyLane = () => ({ working: [], ready: [], waiting: [], blocked: [], pulls: [], done: [] });
+
+// What waits on Bob's tap, from the lanes: Merge for a pull request out of draft, Start for a ticket
+// with no start label, Answer for a blocked ticket. The manager's to-assign list is Devin's, not Bob's.
+export function forBob(agents) {
+  const out = [];
+  for (const a of agents) {
+    for (const p of a.lane.pulls) if (!p.draft) out.push({ tap: "Merge", agent: a.id, ...p });
+    for (const t of a.lane.blocked) out.push({ tap: "Answer", agent: a.id, ...t });
+    for (const t of a.lane.waiting) out.push({ tap: "Start", agent: a.id, ...t });
+  }
+  const order = { Answer: 0, Merge: 1, Start: 2 };
+  return out.sort((x, y) => order[x.tap] - order[y.tap]);
+}
 
 export function buildAgentBoard({ gh = ghCli, roster = loadRoster(), config = loadConfig(), now = Date.now(), maxPages = 3 } = {}) {
   const repos = new Set(config.repos);
@@ -99,7 +134,7 @@ export function buildAgentBoard({ gh = ghCli, roster = loadRoster(), config = lo
       if (!repos.has(repo)) continue;
       const labels = labelNames(issue);
       const row = { repo, number: issue.number, title: issue.title, url: issue.html_url, state: ticketState(labels),
-        labels: labels.filter((l) => l !== "queue") };
+        labels: labels.filter((l) => l !== "queue"), crm: crmRefs(issue.body) };
       const who = agentForTicket(labels, roster);
       if (who && lanes[who]) lanes[who][row.state].push(row);
       else toAssign.push(row);
@@ -114,9 +149,37 @@ export function buildAgentBoard({ gh = ghCli, roster = loadRoster(), config = lo
     for (const pull of res.data?.items || []) {
       const repo = repoOfIssue(pull);
       if (!repos.has(repo)) continue;
-      lanes[agent.id].pulls.push({ repo, number: pull.number, title: pull.title, url: pull.html_url, draft: !!pull.draft });
+      lanes[agent.id].pulls.push({ repo, number: pull.number, title: pull.title, url: pull.html_url, draft: !!pull.draft,
+        crm: crmRefs(pull.body) });
     }
   }
+
+  // Done this week: closed queue tickets and merged agent pull requests, newest first.
+  // Full UTC time to the second: a date-only bound would mean midnight and reach up to a day past seven days.
+  const since = new Date(now - 7 * DAY).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const closed = gh("GET", `search/issues?q=is:issue+is:closed+reason:completed+label:queue+closed:>=${since}+${scope}&per_page=100&sort=updated`);
+  if (closed.status !== 200) unreadable.push({ what: "closed queue tickets", status: closed.status });
+  else {
+    for (const issue of closed.data?.items || []) {
+      const repo = repoOfIssue(issue);
+      if (!repos.has(repo)) continue;
+      const labels = labelNames(issue);
+      const who = roster.agents.find((a) => a.workerLabel && labels.includes(a.workerLabel))?.id || roster.manager;
+      lanes[who]?.done.push({ kind: "ticket", repo, number: issue.number, title: issue.title, url: issue.html_url,
+        at: issue.closed_at || null, crm: crmRefs(issue.body) });
+    }
+  }
+  for (const agent of roster.agents.filter((a) => a.branchPrefix)) {
+    const res = gh("GET", `search/issues?q=is:pr+is:merged+merged:>=${since}+head:${agent.branchPrefix}+${scope}&per_page=100`);
+    if (res.status !== 200) { unreadable.push({ what: `${agent.name} merged pull requests`, status: res.status }); continue; }
+    for (const pull of res.data?.items || []) {
+      const repo = repoOfIssue(pull);
+      if (!repos.has(repo)) continue;
+      lanes[agent.id].done.push({ kind: "pull", repo, number: pull.number, title: pull.title, url: pull.html_url,
+        at: pull.pull_request?.merged_at || pull.closed_at || null, crm: crmRefs(pull.body) });
+    }
+  }
+  for (const lane of Object.values(lanes)) lane.done.sort((x, y) => String(y.at).localeCompare(String(x.at)));
 
   const agents = roster.agents.map((a) => ({
     ...a,
@@ -124,8 +187,11 @@ export function buildAgentBoard({ gh = ghCli, roster = loadRoster(), config = lo
     lane: lanes[a.id],
     counts: Object.fromEntries(Object.entries(lanes[a.id]).map(([k, v]) => [k, v.length])),
   }));
-  return { generatedAt: new Date(now).toISOString(), owner: roster.owner, manager: roster.manager, agents, toAssign, unreadable };
+  return { generatedAt: new Date(now).toISOString(), owner: roster.owner, manager: roster.manager, agents,
+    forBob: forBob(agents), toAssign, unreadable };
 }
+
+const crmNote = (t) => (t.crm?.length ? ` · CRM ${t.crm.join(", ")}` : "");
 
 export function renderMarkdown(board) {
   const lines = [`# Agent board — ${board.generatedAt}`, ""];
@@ -133,16 +199,19 @@ export function renderMarkdown(board) {
     const c = a.counts;
     const tag = a.status === "active" ? "" : ` (${a.status})`;
     lines.push(`## ${a.name} — ${a.role}${tag}`);
-    lines.push(`working ${c.working} · ready ${c.ready} · waiting on Start ${c.waiting} · blocked ${c.blocked} · open PRs ${c.pulls}`);
+    lines.push(`working ${c.working} · ready ${c.ready} · waiting on Start ${c.waiting} · blocked ${c.blocked} · open PRs ${c.pulls} · done this week ${c.done}`);
     const groups = [["Working", a.lane.working], ["Ready", a.lane.ready], ["Waiting on Start", a.lane.waiting],
-      ["Blocked", a.lane.blocked], ["Open pull requests", a.lane.pulls]];
+      ["Blocked", a.lane.blocked], ["Open pull requests", a.lane.pulls], ["Done this week", a.lane.done]];
     for (const [label, rows] of groups) {
       if (!rows.length) continue;
       lines.push(`**${label}**`);
-      for (const t of rows) lines.push(`- [${t.repo}#${t.number}](${t.url}) ${t.title}${t.draft ? " (draft)" : ""}`);
+      for (const t of rows) lines.push(`- [${t.repo}#${t.number}](${t.url}) ${t.title}${t.draft ? " (draft)" : ""}${crmNote(t)}`);
     }
     lines.push("");
   }
+  lines.push(`## Waiting on Bob (${board.forBob.length})`);
+  for (const t of board.forBob) lines.push(`- ${t.tap}: [${t.repo}#${t.number}](${t.url}) ${t.title}${crmNote(t)}`);
+  lines.push("");
   lines.push(`## To assign (${board.toAssign.length})`);
   for (const t of board.toAssign) lines.push(`- [${t.repo}#${t.number}](${t.url}) ${t.title}`);
   if (board.unreadable.length) {
