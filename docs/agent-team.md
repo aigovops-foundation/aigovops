@@ -67,13 +67,24 @@ project through `~/agent-context`. Where each agent works:
 | Fo | Through Claude Code's Fo connector | Wajo agent with Gmail and calendar | Reads tickets and links; has no file of its own |
 | Gemini | Parked | Parked | Add `context.fileName` and the skill when it returns |
 
-Steps only Bob can take, in the apps: add the Mac under Claude Duet's Computers; give Devin's
-GitHub app access to the private `agent-context` repo the script creates, so cloud Devin reads the
-same rules; and keep Fo connected in Claude Duet.
+The shared rules already live in the private repo [bobrapp/agent-context] (AGENTS.md and the
+`agent-team` skill), so every Mac and every cloud agent starts from the same files.
 
-**Mac setup.** [scripts/agent-team-setup.sh] does the above in one paste and asks before every
-install or change.
+Steps only Bob can take, each one tap or one paste:
 
+1. Merge this pull request.
+2. On the Mac, paste the one-line setup command and answer **y** once. It installs Devin CLI,
+   links the shared rules and default skill into Claude Code and Devin, asks for one hidden paste
+   of the Devin API key and saves it straight into 1Password, and connects Devin, Fo and
+   DeepWiki to Claude Code.
+3. Give Devin's GitHub app access to `bobrapp/agent-context` (GitHub Settings > Applications >
+   Devin > Configure), so cloud Devin reads the same rules.
+4. In Claude Duet, add the Mac under Computers.
+
+**Mac setup.** [scripts/agent-team-setup.sh] asks once at the start (y does every step, N asks
+step by step), keeps and backs up any existing global rules, and never shows or writes the key.
+
+[bobrapp/agent-context]: https://github.com/bobrapp/agent-context
 [queue/agents.json]: ../queue/agents.json
 [scripts/agent-board.mjs]: ../scripts/agent-board.mjs
 [scripts/agent-team-setup.sh]: ../scripts/agent-team-setup.sh

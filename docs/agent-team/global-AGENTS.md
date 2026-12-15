@@ -2,7 +2,7 @@
 
 This file is linked into Claude Code (~/.claude/CLAUDE.md) and Devin CLI (~/.config/devin/AGENTS.md),
 so both start every project with the same rules.
-It lives in ~/agent-context, a private GitHub repo, so it is the same on every Mac and in the cloud.
+It lives in ~/agent-context, cloned from the private repo bobrapp/agent-context, so it is the same on every Mac and in the cloud.
 
 ## Who does what
 - Devin is the team's manager: triage, assignment and the hardest tickets.

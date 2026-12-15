@@ -2,14 +2,16 @@
 # Agent team setup for Bob's Mac: Devin CLI, one shared context file and default skills for all agents,
 # and the Devin, Fo and DeepWiki MCP servers. See docs/agent-team.md.
 #
-# Every step that installs or changes something asks first (y/N, default No). Nothing is sent to
-# anyone. Secrets stay in 1Password: this script stores only op:// references, never a key.
+# It asks once at the start: answer y to do every step, or N to be asked step by step.
+# Nothing is sent to anyone. Secrets stay in 1Password: the only key you paste (Devin's) goes
+# straight into 1Password and is never shown, logged or written to a file.
 #
 # One paste (after the pull request merges):
 #   bash <(gh api repos/aigovops-foundation/aigovops/contents/scripts/agent-team-setup.sh -H "Accept: application/vnd.github.raw")
 set -euo pipefail
 
 CONTEXT_DIR="${CONTEXT_DIR:-$HOME/agent-context}"
+CONTEXT_REPO="${CONTEXT_REPO:-bobrapp/agent-context}"
 OP_ENV="$HOME/.config/agent-team/op.env"
 DEVIN_REF="${DEVIN_REF:-op://Private/Devin API key/credential}"
 TEMPLATE_URL="repos/aigovops-foundation/aigovops/contents/docs/agent-team/global-AGENTS.md"
@@ -19,10 +21,19 @@ STAMP="$(date +%Y%m%d-%H%M%S)"
 say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
 ok()   { printf '  ✓ %s\n' "$*"; }
 skip() { printf '  – %s\n' "$*"; }
-ask()  { local a; printf '  %s [y/N] ' "$1"; read -r a </dev/tty || a=""; [[ "$a" =~ ^[Yy] ]]; }
+ALL=0
+ask()  { [[ $ALL == 1 ]] && { printf '  %s yes\n' "$1"; return 0; }
+         local a; printf '  %s [y/N] ' "$1"; read -r a </dev/tty || a=""; [[ "$a" =~ ^[Yy] ]]; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 [[ "$(uname -s)" == "Darwin" ]] || { echo "This script is for macOS."; exit 1; }
+
+say "Agent team setup"
+echo "  It installs Devin CLI (and gh, node, 1Password CLI if missing), links your shared rules and"
+echo "  default skill into Claude Code and Devin, saves your Devin key in 1Password, and connects"
+echo "  Devin, Fo and DeepWiki to Claude Code. Your existing settings are kept and backed up."
+printf '  Do all of it now? y = everything, N = ask me step by step [y/N] '
+read -r _all </dev/tty || _all=""; [[ "$_all" =~ ^[Yy] ]] && ALL=1
 
 say "1. Checking the tools you already have"
 missing=()
@@ -49,7 +60,13 @@ else skip "skipped"; fi
 say "3. One shared context file for every agent and project"
 echo "  Canonical file: $CONTEXT_DIR/AGENTS.md, linked into Claude Code and Devin CLI."
 if ask "Set this up now (any existing global files are kept inside the new one and backed up)?"; then
-  mkdir -p "$CONTEXT_DIR"
+  if [[ -d "$CONTEXT_DIR/.git" ]]; then
+    git -C "$CONTEXT_DIR" pull -q --ff-only 2>/dev/null && ok "updated $CONTEXT_DIR from GitHub" || ok "using $CONTEXT_DIR"
+  elif [[ ! -e "$CONTEXT_DIR" ]] && gh api "repos/$CONTEXT_REPO" >/dev/null 2>&1; then
+    gh repo clone "$CONTEXT_REPO" "$CONTEXT_DIR" -- -q && ok "copied your shared rules from github.com/$CONTEXT_REPO"
+  else
+    mkdir -p "$CONTEXT_DIR"
+  fi
   if [[ ! -f "$CONTEXT_DIR/AGENTS.md" ]]; then
     gh api "$TEMPLATE_URL" -H "Accept: application/vnd.github.raw" > "$CONTEXT_DIR/AGENTS.md"
     ok "started $CONTEXT_DIR/AGENTS.md from the team template"
@@ -77,10 +94,16 @@ if ask "Set this up now (any existing global files are kept inside the new one a
     ln -sfn "${skill%/}" "$link"; ok "default skill: $name"
   done
   if [[ ! -d "$CONTEXT_DIR/.git" ]]; then
-    git -C "$CONTEXT_DIR" init -q && git -C "$CONTEXT_DIR" add -A && git -C "$CONTEXT_DIR" commit -qm "Shared agent context"
+    git -C "$CONTEXT_DIR" init -q -b main
   fi
-  if ! git -C "$CONTEXT_DIR" remote get-url origin >/dev/null 2>&1 \
-     && ask "Create a PRIVATE GitHub repo 'agent-context' under your account and push it?"; then
+  if [[ -n "$(git -C "$CONTEXT_DIR" status --porcelain)" ]]; then
+    git -C "$CONTEXT_DIR" add -A && git -C "$CONTEXT_DIR" commit -qm "Keep this Mac's agent rules" && ok "saved the changes in git"
+  fi
+  if git -C "$CONTEXT_DIR" remote get-url origin >/dev/null 2>&1; then
+    git -C "$CONTEXT_DIR" push -q 2>/dev/null && ok "pushed to GitHub" || skip "couldn't push; run 'git -C $CONTEXT_DIR push' later"
+  elif gh api "repos/$CONTEXT_REPO" >/dev/null 2>&1; then
+    skip "github.com/$CONTEXT_REPO already exists; rename $CONTEXT_DIR and run this again to use it"
+  elif ask "Create a PRIVATE GitHub repo 'agent-context' under your account and push it?"; then
     (cd "$CONTEXT_DIR" && gh repo create agent-context --private --source . --push)
   fi
 else skip "skipped"; fi
@@ -95,7 +118,21 @@ add_ref() { # name ref
     skip "$1: no 1Password item at $2. Save the key in 1Password under that name, then run this again."
   fi
 }
+save_devin_key() { # paste once, hidden, straight into 1Password
+  echo "  Opening Devin's settings page. Make an API key there and copy it."
+  open "https://app.devin.ai/settings" 2>/dev/null || true
+  local key; printf '  Paste the key here (it stays hidden), then press Return: '
+  read -rs key </dev/tty || key=""; echo
+  [[ -n "$key" ]] || { skip "no key pasted"; return 1; }
+  DEVIN_KEY="$key" node -e 'process.stdout.write(JSON.stringify({title:"Devin API key",category:"API_CREDENTIAL",
+    fields:[{id:"credential",type:"CONCEALED",label:"credential",value:process.env.DEVIN_KEY}]}))' \
+    | op item create --vault Private --format json >/dev/null && ok "saved as 'Devin API key' in your Private vault"
+  key=""
+}
 if have op; then
+  if ! op read "$DEVIN_REF" >/dev/null 2>&1 && ask "Save your Devin API key in 1Password now (one paste)?"; then
+    save_devin_key || true
+  fi
   add_ref DEVIN_API_KEY "$DEVIN_REF"
 else skip "1Password CLI is missing, so no keys were checked"; fi
 
