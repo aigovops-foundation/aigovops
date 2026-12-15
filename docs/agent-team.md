@@ -14,7 +14,7 @@ separate human tap. Nightly triage recommends a start label; it doesn't apply on
 | Triage | Nightly Devin | Nightly, plus a proposed catch-up pass | Deduplicate and batch discoveries, flag overlaps, recommend a rung, assign a worker | Add a start label or write code |
 | Builder-Devin | Devin | Start-label event | Ultra and lite/normal overflow routed to Devin; tested PR and receipt | Pick up Claude's tickets except on the rulebook's ultra handoff; merge |
 | Builder-Claude | Claude | Hourly queue check | Assigned lite/normal tickets; tested PR and receipt; hand off escalations to Devin | Take ultra or merge |
-| Builder-Gemini (proposed) | Gemini CLI via the run-gemini-cli Action | Start label plus `worker:gemini`, once WORK.md names it | Second-opinion PR review first; lite tickets later | Take tickets before WORK.md lists it; merge |
+| Builder-Gemini (parked) | Gemini CLI via the run-gemini-cli Action | Start label plus `worker:gemini`, once WORK.md names it | Second-opinion PR review first; lite tickets later | Take tickets before WORK.md lists it; merge |
 | Cross-reviewer | Devin Review on Claude PRs; Claude review on Devin PRs | PR marked ready; refresh after the head changes | Independent findings and one merge-readiness note for the current head | Approve on Bob's behalf, mark a draft ready, or merge |
 | CI keeper | Devin | Daily default-branch CI check | File or update one urgent queue ticket per red-main failure, with run link and proof | Start the ticket or suppress a red check |
 | Estate sweep | GitHub sweep script + Claude Action | Daily at 14:00 UTC, or manual | Script posts the estate digest and processes eligible human-labelled `automerge` PRs; Claude adds a next-steps comment | Let Claude label or merge; let the script merge without human authorization |
@@ -33,7 +33,7 @@ GitHub issue, so Devin manages by labels: nightly triage sets the rung and `work
 taps Start, the named worker builds. Nothing new is needed for Claude; Gemini needs the steps
 below.
 
-**Gemini, checked against Google's own pages on Dec 15, 2026.** Jules has been read-only since
+**Gemini: skipped for now (Bob's choice, Dec 15, 2026).** Gemini stays `parked` in [queue/agents.json] and gets no tickets. If it comes back, this is what was checked against Google's own pages on Dec 15. Jules has been read-only since
 Nov 11 and shuts down Dec 31, so nothing should be built on it. Since Jun 18, Gemini CLI no longer
 serves Google AI Pro/Ultra or free Code Assist accounts; those moved to Antigravity CLI. Gemini CLI
 still works with a paid Gemini API key, and the `google-github-actions/run-gemini-cli` Action runs

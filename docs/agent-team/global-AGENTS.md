@@ -1,12 +1,12 @@
 # Bob's agents — shared context for every project
 
-This file is linked into Claude Code (~/.claude/CLAUDE.md), Devin CLI (~/.config/devin/AGENTS.md)
-and Gemini CLI (~/.gemini/GEMINI.md), so all three start every project with the same rules.
+This file is linked into Claude Code (~/.claude/CLAUDE.md) and Devin CLI (~/.config/devin/AGENTS.md),
+so both start every project with the same rules.
 It lives in ~/agent-context, a private GitHub repo, so it is the same on every Mac and in the cloud.
 
 ## Who does what
 - Devin is the team's manager: triage, assignment and the hardest tickets.
-- Claude and Gemini are workers. Fo (Wajo) is Bob's front door by text, call and email.
+- Claude is the worker (Gemini is parked for now). Fo (Wajo) is Bob's front door by text, call and email.
 - Work moves through GitHub queue tickets (label `queue`). The rulebook is
   aigovops-foundation/aigovops queue/WORK.md.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Agent team setup for Bob's Mac: Devin CLI, Gemini CLI, one shared context file for all agents,
+# Agent team setup for Bob's Mac: Devin CLI, one shared context file for all agents,
 # and the Devin, Fo and DeepWiki MCP servers. See docs/agent-team.md.
 #
 # Every step that installs or changes something asks first (y/N, default No). Nothing is sent to
@@ -12,7 +12,6 @@ set -euo pipefail
 CONTEXT_DIR="${CONTEXT_DIR:-$HOME/agent-context}"
 OP_ENV="$HOME/.config/agent-team/op.env"
 DEVIN_REF="${DEVIN_REF:-op://Private/Devin API key/credential}"
-GEMINI_REF="${GEMINI_REF:-op://Private/Gemini API key/credential}"
 TEMPLATE_URL="repos/aigovops-foundation/aigovops/contents/docs/agent-team/global-AGENTS.md"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
@@ -44,26 +43,17 @@ if have devin; then ok "already installed"
 elif have brew && ask "Install Devin CLI (brew install --cask devin-cli)?"; then brew install --cask devin-cli
 else skip "skipped"; fi
 
-say "3. Gemini"
-echo "  Google moved consumer Gemini CLI to Antigravity CLI in June 2026. Gemini CLI still works with"
-echo "  a paid Gemini API key. Pick one: 1 = Gemini CLI with an API key, 2 = Antigravity (install it"
-echo "  yourself from Google), 3 = skip for now."
-printf '  Choice [3] '; read -r gchoice </dev/tty || gchoice=3
-GEMINI_CLI=0
-if [[ "$gchoice" == "1" ]] && have npm && ask "Install Gemini CLI (npm i -g @google/gemini-cli)?"; then
-  npm i -g @google/gemini-cli && GEMINI_CLI=1
-elif have gemini; then GEMINI_CLI=1; ok "Gemini CLI is already installed"
-else skip "no Gemini install"; fi
+# Gemini is skipped for now (Bob, Dec 15, 2026). See docs/agent-team.md to add it later.
 
-say "4. One shared context file for every agent and project"
-echo "  Canonical file: $CONTEXT_DIR/AGENTS.md, linked into Claude Code, Devin CLI and Gemini CLI."
+say "3. One shared context file for every agent and project"
+echo "  Canonical file: $CONTEXT_DIR/AGENTS.md, linked into Claude Code and Devin CLI."
 if ask "Set this up now (any existing global files are kept inside the new one and backed up)?"; then
   mkdir -p "$CONTEXT_DIR"
   if [[ ! -f "$CONTEXT_DIR/AGENTS.md" ]]; then
     gh api "$TEMPLATE_URL" -H "Accept: application/vnd.github.raw" > "$CONTEXT_DIR/AGENTS.md"
     ok "started $CONTEXT_DIR/AGENTS.md from the team template"
   fi
-  for target in "$HOME/.claude/CLAUDE.md" "$HOME/.config/devin/AGENTS.md" "$HOME/.gemini/GEMINI.md"; do
+  for target in "$HOME/.claude/CLAUDE.md" "$HOME/.config/devin/AGENTS.md"; do
     mkdir -p "$(dirname "$target")"
     if [[ -L "$target" ]]; then
       [[ "$(readlink "$target")" == "$CONTEXT_DIR/AGENTS.md" ]] && { ok "$target already linked"; continue; }
@@ -84,7 +74,7 @@ if ask "Set this up now (any existing global files are kept inside the new one a
   fi
 else skip "skipped"; fi
 
-say "5. Keys, by 1Password reference only"
+say "4. Keys, by 1Password reference only"
 mkdir -p "$(dirname "$OP_ENV")"
 touch "$OP_ENV"; chmod 600 "$OP_ENV"
 add_ref() { # name ref
@@ -96,10 +86,9 @@ add_ref() { # name ref
 }
 if have op; then
   add_ref DEVIN_API_KEY "$DEVIN_REF"
-  [[ $GEMINI_CLI == 1 ]] && add_ref GEMINI_API_KEY "$GEMINI_REF"
 else skip "1Password CLI is missing, so no keys were checked"; fi
 
-say "6. Connect the agents to each other (MCP)"
+say "5. Connect the agents to each other (MCP)"
 if have claude && ask "Add DeepWiki (free), Fo and Devin to Claude Code for all projects?"; then
   claude mcp add --scope user --transport http deepwiki https://mcp.deepwiki.com/mcp || true
   claude mcp add --scope user --transport http fo https://mcp.api.wajo.ai/fo || true
@@ -107,24 +96,11 @@ if have claude && ask "Add DeepWiki (free), Fo and Devin to Claude Code for all 
     --header 'Authorization: Bearer ${DEVIN_API_KEY}' || true
   ok "added. Fo asks you to sign in the first time Claude uses it."
 fi
-if [[ $GEMINI_CLI == 1 ]] && ask "Point Gemini CLI at AGENTS.md and add DeepWiki and Devin to it?"; then
-  GSET="$HOME/.gemini/settings.json"; mkdir -p "$HOME/.gemini"; [[ -f "$GSET" ]] && cp "$GSET" "$GSET.bak-$STAMP"
-  node -e '
-    const fs = require("fs"); const p = process.argv[1];
-    const s = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : {};
-    s.context = { ...(s.context || {}), fileName: ["AGENTS.md", "GEMINI.md"] };
-    s.mcpServers = { ...(s.mcpServers || {}),
-      deepwiki: { httpUrl: "https://mcp.deepwiki.com/mcp" },
-      devin: { httpUrl: "https://mcp.devin.ai/mcp", headers: { Authorization: "Bearer $DEVIN_API_KEY" } } };
-    fs.writeFileSync(p, JSON.stringify(s, null, 2));' "$GSET"
-  ok "updated $GSET"
-fi
-if ask "Add short commands 'claude-team' and 'gemini-team' to ~/.zshrc (they load the keys from 1Password)?"; then
+if ask "Add short commands 'claude-team' and 'devin-team' to ~/.zshrc (they load the keys from 1Password)?"; then
   grep -q "agent-team aliases" "$HOME/.zshrc" 2>/dev/null || cat >> "$HOME/.zshrc" <<ALIASES
 
 # agent-team aliases: keys come from 1Password at launch, never stored on disk
 alias claude-team='op run --env-file $OP_ENV -- claude'
-alias gemini-team='op run --env-file $OP_ENV -- gemini'
 alias devin-team='op run --env-file $OP_ENV -- devin'
 ALIASES
   ok "open a new Terminal window to use them"
