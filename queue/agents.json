@@ -1,0 +1,110 @@
+{
+  "_note": "The agent team roster. Read by scripts/agent-board.mjs. queue/WORK.md stays authoritative: a worker listed here as proposed gets no tickets until WORK.md names it.",
+  "owner": {
+    "id": "bob",
+    "name": "Bob",
+    "decides": [
+      "Start",
+      "Mark ready",
+      "Merge",
+      "anything that spends money or reaches people"
+    ]
+  },
+  "manager": "devin",
+  "agents": [
+    {
+      "id": "devin",
+      "name": "Devin",
+      "role": "manager",
+      "status": "active",
+      "reportsTo": "bob",
+      "workerLabel": "worker:devin",
+      "branchPrefix": "devin/",
+      "runsOn": [
+        "Cloud: Devin sessions and nightly triage",
+        "GitHub: /devin comments and Devin Review",
+        "Mac: Devin CLI or Devin Desktop"
+      ],
+      "owns": [
+        "Nightly triage: rung and worker for every new ticket",
+        "Balancing the queue across workers",
+        "Ultra tickets and red-main tickets",
+        "Reviewing Claude's pull requests"
+      ],
+      "never": [
+        "Start work for Bob",
+        "Merge"
+      ]
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "role": "worker",
+      "status": "active",
+      "reportsTo": "devin",
+      "workerLabel": "worker:claude",
+      "branchPrefix": "claude/",
+      "runsOn": [
+        "Cloud: hourly queue worker routine",
+        "GitHub: @claude in issues and PRs",
+        "Mac: Claude Code and Remote Control"
+      ],
+      "owns": [
+        "Lite and normal tickets Devin assigns",
+        "Writing, docs and site fixes",
+        "Reviewing Devin's pull requests",
+        "Texting Bob the PR link through Fo"
+      ],
+      "never": [
+        "Take ultra tickets",
+        "Merge"
+      ]
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini",
+      "role": "worker",
+      "status": "parked",
+      "reportsTo": "devin",
+      "workerLabel": "worker:gemini",
+      "branchPrefix": "gemini/",
+      "runsOn": [
+        "GitHub: run-gemini-cli Action (needs a paid Gemini API key)",
+        "Mac: Gemini CLI, or Antigravity CLI on a Google AI subscription"
+      ],
+      "owns": [
+        "Second-opinion review on pull requests",
+        "Issue triage help and large-context reading across repos",
+        "Lite tickets once WORK.md names it"
+      ],
+      "never": [
+        "Merge",
+        "Take tickets: Bob chose to skip Gemini for now (Dec 15, 2026)"
+      ]
+    },
+    {
+      "id": "fo",
+      "name": "Fo (Wajo)",
+      "role": "front door",
+      "status": "active",
+      "reportsTo": "bob",
+      "workerLabel": null,
+      "branchPrefix": null,
+      "runsOn": [
+        "Phone: texts, calls and email",
+        "Cloud: Wajo agent with Gmail and calendar",
+        "Claude Code: Fo MCP"
+      ],
+      "owns": [
+        "Turning Bob's texts into queue tickets (five a day per steward)",
+        "One daily taps-needed text",
+        "PR-open receipts to Bob's phone",
+        "Calendar invites and outside errands"
+      ],
+      "never": [
+        "Treat a text as approval",
+        "Start, mark ready or merge"
+      ]
+    }
+  ]
+}
