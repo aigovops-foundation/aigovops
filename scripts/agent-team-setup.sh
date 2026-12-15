@@ -126,7 +126,7 @@ save_devin_key() { # paste once, hidden, straight into 1Password
   [[ -n "$key" ]] || { skip "no key pasted"; return 1; }
   DEVIN_KEY="$key" node -e 'process.stdout.write(JSON.stringify({title:"Devin API key",category:"API_CREDENTIAL",
     fields:[{id:"credential",type:"CONCEALED",label:"credential",value:process.env.DEVIN_KEY}]}))' \
-    | op item create --vault Private --format json >/dev/null && ok "saved as 'Devin API key' in your Private vault"
+    | op item create --vault Private --format json - >/dev/null && ok "saved as 'Devin API key' in your Private vault"
   key=""
 }
 if have op; then

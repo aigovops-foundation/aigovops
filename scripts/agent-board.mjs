@@ -5,9 +5,11 @@
 //
 // For each agent with a worker label, open `queue` tickets are sorted into working (in-progress),
 // ready (has a start label), waiting (no start label yet, so it needs Bob's Start) and blocked. Open
-// pull requests are matched to an agent by branch prefix (claude/, devin/, gemini/) through search. A ticket with
-// no worker label sits with the manager as "to assign"; an ultra ticket is always Devin's. Anything
-// that could not be read is listed as unreadable, never counted as empty.
+// pull requests are matched to an agent by branch prefix (claude/, devin/, gemini/) through search. A started
+// ticket with no worker label is Devin's (WORK.md); an unstarted one sits with the manager as "to
+// assign"; an ultra ticket is always Devin's. Search only returns what the token can see, so each
+// owner's visible repositories are listed and any missing estate repo is named. Anything that could
+// not be read is listed as unreadable, never counted as empty.
 //
 // This script only reads. It writes nothing to GitHub.
 //
@@ -37,11 +39,13 @@ export function ticketState(labels) {
 }
 
 // Which agent a ticket belongs to. Ultra is always Devin's (WORK.md); otherwise the worker label
-// decides; no worker label means the manager still has to assign it.
+// decides. With no worker label, a started ticket is Devin's (WORK.md: "a ticket with no worker
+// label is Devin's"; Fo-text tickets arrive started), and an unstarted one still has to be assigned.
 export function agentForTicket(labels, roster) {
   if (labels.includes("ready:ultra")) return roster.manager;
   const agent = roster.agents.find((a) => a.workerLabel && labels.includes(a.workerLabel));
-  return agent ? agent.id : null;
+  if (agent) return agent.id;
+  return labels.some((l) => START_LABELS.has(l)) ? roster.manager : null;
 }
 
 export function agentForPull(pull, roster) {
@@ -64,6 +68,24 @@ export function buildAgentBoard({ gh = ghCli, roster = loadRoster(), config = lo
   const unreadable = [];
   const lanes = Object.fromEntries(roster.agents.map((a) => [a.id, emptyLane()]));
   const toAssign = [];
+
+  // Search silently leaves out repositories the token can't see, so list what each owner shows this
+  // token (by search, which works where per-repo reads are fenced) and name any estate repo missing.
+  for (const owner of owners) {
+    const seen = new Set();
+    let listed = true;
+    for (let page = 1; page <= maxPages; page++) {
+      const res = gh("GET", `search/repositories?q=user:${owner}+fork:true&per_page=100&page=${page}`);
+      if (res.status !== 200) { unreadable.push({ what: `${owner} repository list`, status: res.status }); listed = false; break; }
+      const items = res.data?.items || [];
+      for (const r of items) seen.add(String(r.full_name).toLowerCase());
+      if (items.length < 100) break;
+    }
+    if (!listed) continue;
+    for (const repo of config.repos.filter((r) => r.split("/")[0] === owner)) {
+      if (!seen.has(repo.toLowerCase())) unreadable.push({ what: `${repo} (not visible to this token)`, status: 404 });
+    }
+  }
 
   const scope = owners.map((o) => `user:${o}`).join("+");
   for (let page = 1; page <= maxPages; page++) {
@@ -110,11 +132,17 @@ export function renderMarkdown(board) {
     const tag = a.status === "active" ? "" : ` (${a.status})`;
     lines.push(`## ${a.name} — ${a.role}${tag}`);
     lines.push(`working ${c.working} · ready ${c.ready} · waiting on Start ${c.waiting} · blocked ${c.blocked} · open PRs ${c.pulls}`);
-    for (const t of [...a.lane.working, ...a.lane.ready]) lines.push(`- ${t.repo}#${t.number} ${t.title}`);
+    const groups = [["Working", a.lane.working], ["Ready", a.lane.ready], ["Waiting on Start", a.lane.waiting],
+      ["Blocked", a.lane.blocked], ["Open pull requests", a.lane.pulls]];
+    for (const [label, rows] of groups) {
+      if (!rows.length) continue;
+      lines.push(`**${label}**`);
+      for (const t of rows) lines.push(`- [${t.repo}#${t.number}](${t.url}) ${t.title}${t.draft ? " (draft)" : ""}`);
+    }
     lines.push("");
   }
   lines.push(`## To assign (${board.toAssign.length})`);
-  for (const t of board.toAssign) lines.push(`- ${t.repo}#${t.number} ${t.title}`);
+  for (const t of board.toAssign) lines.push(`- [${t.repo}#${t.number}](${t.url}) ${t.title}`);
   if (board.unreadable.length) {
     lines.push("", "## Could not read");
     for (const u of board.unreadable) lines.push(`- ${u.what} (HTTP ${u.status || "error"})`);
