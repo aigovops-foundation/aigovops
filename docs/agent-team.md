@@ -1,4 +1,4 @@
-# Agent team — Claude, Devin and Fo
+# Agent team — Devin (manager), Claude, Gemini and Fo
 
 **Proposal, not a rule change.** [WORK.md] remains authoritative. GitHub is the record;
 the [founders' control room] is where Bob acts, and Fo is where he hears what's waiting.
@@ -10,14 +10,62 @@ separate human tap. Nightly triage recommends a start label; it doesn't apply on
 
 | Role | Agent | Trigger | Owns | Never does |
 |---|---|---|---|---|
-| Orchestrator | Devin Bot | Daily, and when Bob sends a batch of asks | One board, sequencing across repos, and filing Bob's asks as one batch of linked queue issues | Start work or merge for Bob |
+| Manager | Devin Bot | Daily, and when Bob sends a batch of asks | One board, sequencing across repos, and filing Bob's asks as one batch of linked queue issues | Start work or merge for Bob |
 | Triage | Nightly Devin | Nightly, plus a proposed catch-up pass | Deduplicate and batch discoveries, flag overlaps, recommend a rung, assign a worker | Add a start label or write code |
 | Builder-Devin | Devin | Start-label event | Ultra and lite/normal overflow routed to Devin; tested PR and receipt | Pick up Claude's tickets except on the rulebook's ultra handoff; merge |
 | Builder-Claude | Claude | Hourly queue check | Assigned lite/normal tickets; tested PR and receipt; hand off escalations to Devin | Take ultra or merge |
+| Builder-Gemini (proposed) | Gemini CLI via the run-gemini-cli Action | Start label plus `worker:gemini`, once WORK.md names it | Second-opinion PR review first; lite tickets later | Take tickets before WORK.md lists it; merge |
 | Cross-reviewer | Devin Review on Claude PRs; Claude review on Devin PRs | PR marked ready; refresh after the head changes | Independent findings and one merge-readiness note for the current head | Approve on Bob's behalf, mark a draft ready, or merge |
 | CI keeper | Devin | Daily default-branch CI check | File or update one urgent queue ticket per red-main failure, with run link and proof | Start the ticket or suppress a red check |
 | Estate sweep | GitHub sweep script + Claude Action | Daily at 14:00 UTC, or manual | Script posts the estate digest and processes eligible human-labelled `automerge` PRs; Claude adds a next-steps comment | Let Claude label or merge; let the script merge without human authorization |
 | Bob's interface | Fo / Wajo | Daily text, incoming requests, PR-open receipts | One approval digest, links to taps, and capped intake | Treat a text as approval or execute a Start, Mark ready, or Merge tap |
+
+## Devin as manager, Gemini as a third worker (Dec 15 proposal)
+
+The roster is now data in [queue/agents.json]: Bob owns, Devin manages, Claude and Gemini work,
+Fo is Bob's front door. [scripts/agent-board.mjs] reads GitHub and sorts every open queue ticket
+and agent pull request into a lane per agent; tickets with no worker label sit with Devin as
+"to assign". It only reads.
+
+**Why the hand-off stays in GitHub.** Devin's own managed sessions can only start more Devins, and
+each vendor's agent runs in its own cloud. The one place all of them can read and write is a
+GitHub issue, so Devin manages by labels: nightly triage sets the rung and `worker:<name>`, Bob
+taps Start, the named worker builds. Nothing new is needed for Claude; Gemini needs the steps
+below.
+
+**Gemini, checked against Google's own pages on Dec 15, 2026.** Jules has been read-only since
+Nov 11 and shuts down Dec 31, so nothing should be built on it. Since Jun 18, Gemini CLI no longer
+serves Google AI Pro/Ultra or free Code Assist accounts; those moved to Antigravity CLI. Gemini CLI
+still works with a paid Gemini API key, and the `google-github-actions/run-gemini-cli` Action runs
+it in GitHub. That is the route that fits this queue. To turn it on, in order:
+1. Bob chooses and pays for a Gemini API key (his call; nothing here spends money).
+2. Add it as the `GEMINI_API_KEY` repository secret on the hub repo.
+3. Add a `worker:gemini` label and a workflow that runs the Action on start label + `worker:gemini`,
+   and on `@gemini-cli` review requests.
+4. Name Gemini in the Workers table of [WORK.md], [FLOW.md] and [TRIAGE.md] together
+   (`test/flow-doc.test.mjs` checks they agree), and flip its status in [queue/agents.json] to
+   `active`. Start with review only.
+
+**Shared context, so every agent starts with the same rules.**
+- In each repo: one [AGENTS.md] (Devin and Codex-style agents read it), a `CLAUDE.md` that imports it
+  (`@AGENTS.md`), and Gemini CLI pointed at it with `context.fileName`.
+- Across projects: one global file in a private `agent-context` repo, linked into
+  `~/.claude/CLAUDE.md`, `~/.config/devin/AGENTS.md` and `~/.gemini/GEMINI.md`. Template:
+  [docs/agent-team/global-AGENTS.md].
+- Memory between agents is the queue itself: tickets, receipts and PRs. MCP links them live:
+  Devin's MCP (start or steer a Devin session from Claude or Gemini), Fo's MCP, and DeepWiki.
+- Keys stay in 1Password and are loaded at launch with `op run`.
+
+**Mac setup.** [scripts/agent-team-setup.sh] does the above in one paste and asks before every
+install or change.
+
+[queue/agents.json]: ../queue/agents.json
+[scripts/agent-board.mjs]: ../scripts/agent-board.mjs
+[scripts/agent-team-setup.sh]: ../scripts/agent-team-setup.sh
+[docs/agent-team/global-AGENTS.md]: agent-team/global-AGENTS.md
+[AGENTS.md]: ../AGENTS.md
+[FLOW.md]: ../queue/FLOW.md
+[TRIAGE.md]: ../queue/TRIAGE.md
 
 ## Handoffs
 
