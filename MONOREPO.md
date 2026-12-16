@@ -3,7 +3,7 @@
 **Decision (2026-12-16, Bob): the monorepo cutover is shelved.** The
 [Foundation site](https://github.com/aigovops-foundation/aigovops-foundation-site-redesign-June2026-ken-and-bob)
 remains canonical for [www.aigovops-foundation.com](https://www.aigovops-foundation.com/).
-[Practice](https://github.com/aigovops-foundation/how-ai-works) and
+[Practice](https://github.com/aigovops-foundation/practice) and
 [NCW](https://github.com/aigovops-foundation/aigovops-ncw-ai-camp) remain canonical in
 their own repositories. The Phase 1 import ([#15](https://github.com/aigovops-foundation/aigovops/pull/15))
 was closed without merging. The tooling and migration sequence below are retained for reference.
