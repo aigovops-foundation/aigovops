@@ -46,6 +46,15 @@ Add these repository secrets to `aigovops` before cutover:
 | `KEN_LINKEDIN_RSS` | `site-fetch-linkedin-posts` |
 | `POSTIZ_API_KEY` | `site-linkedin-tuesday` |
 
+Luma reads the public calendar. IndexNow uses the public key file already in
+`site/`; neither needs an additional secret. Set the optional repository
+variable `INDEXNOW_ENABLED` to `false` to turn off search submissions.
+
+After a successful push by `site-publish-content`, `site-fetch-linkedin-posts`,
+or `site-next-meeting`, a separate job uses `GITHUB_TOKEN` to dispatch
+`pages.yml` on `main`. A no-change run does not dispatch. IndexNow runs after
+a successful main Pages deployment, not after a build on a pull request.
+
 ## Cutover runbook
 
 1. Add the workflow secrets listed above to `aigovops`.

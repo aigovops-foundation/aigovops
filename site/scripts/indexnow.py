@@ -64,7 +64,8 @@ def changed(before, after):
 
 
 def sitemap_at(rev):
-    result = subprocess.run(["git", "show", f"{rev}:sitemap.xml"], cwd=ROOT, capture_output=True, text=True)
+    prefix = subprocess.check_output(["git", "rev-parse", "--show-prefix"], cwd=ROOT, text=True).rstrip("\n")
+    result = subprocess.run(["git", "show", f"{rev}:{prefix}sitemap.xml"], cwd=ROOT, capture_output=True, text=True)
     return result.stdout if result.returncode == 0 else None
 
 

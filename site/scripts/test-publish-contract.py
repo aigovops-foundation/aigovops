@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "publish-content.yml"
+MONOREPO_WORKFLOW = ROOT.parent / ".github" / "workflows" / "site-publish-content.yml"
 GENERATOR = ROOT / "scripts" / "build_content.py"
 ASSET_VERSION_EXCLUDES = {
     entry.strip()
@@ -49,7 +50,8 @@ def check(label, ok, detail=""):
 
 def main():
     print("\n\U0001f4e6  Publish output contract\n")
-    wf = WORKFLOW.read_text(encoding="utf-8")
+    in_monorepo = (ROOT.parent / "monorepo.json").is_file()
+    wf = (MONOREPO_WORKFLOW if in_monorepo else WORKFLOW).read_text(encoding="utf-8")
     gen = GENERATOR.read_text(encoding="utf-8")
 
     print("  [1] the contract is declared, in one place")
@@ -61,6 +63,9 @@ def main():
         return 1
     outputs = m.group(1).split()
     check(f"…naming {len(outputs)} paths: {' '.join(outputs)}", len(outputs) >= 6)
+    if in_monorepo:
+        check("all publish targets are scoped to site/", all(path.startswith("site/") for path in outputs))
+        outputs = [path.removeprefix("site/") for path in outputs]
 
     print("\n  [2] every write target the generator declares is covered")
     # The generator keeps its write targets as module constants built off ROOT. Read
@@ -265,14 +270,11 @@ def main():
     check("no page carries Cloudflare's email-protection rewrite; mail links are plain mailto:",
           not cf_pages, f"pages: {cf_pages[:5]}")
 
-    publish_workflow = WORKFLOW.read_text(encoding="utf-8")
-    outputs = re.search(r'^\s*OUTPUTS="([^"]+)"', publish_workflow, re.M)
-    declared_outputs = outputs.group(1).split() if outputs else []
     check("publish-content refreshes llms files after rendering stories",
-          "node scripts/build-llms-txt.mjs" in publish_workflow)
+          "node scripts/build-llms-txt.mjs" in wf)
     check("llms.txt and llms-full.txt are covered by publish-content OUTPUTS",
-          all(name in declared_outputs for name in ("llms.txt", "llms-full.txt")),
-          f"OUTPUTS: {declared_outputs}")
+          all(name in outputs for name in ("llms.txt", "llms-full.txt")),
+          f"OUTPUTS: {outputs}")
 
     print("\n  [7] bytecode cannot come back")
     check("*.pyc and __pycache__/ are gitignored",

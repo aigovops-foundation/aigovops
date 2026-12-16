@@ -15,7 +15,10 @@ permissions:
 
 jobs:
   fetch:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     permissions:
       contents: write       # Needed to commit data/linkedin-posts.json back
 
@@ -31,6 +34,7 @@ jobs:
         run: python3 scripts/fetch_posts.py
 
       - name: Commit updated posts (if changed)
+        id: commit
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -40,4 +44,12 @@ jobs:
           else
             git commit -m "Update LinkedIn posts [automated $(date -u +%Y-%m-%d)]"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+  pages:
+    needs: fetch
+    if: needs.fetch.outputs.changed == 'true'
+    permissions:
+      actions: write
+    uses: ./.github/workflows/site-dispatch-pages.yml

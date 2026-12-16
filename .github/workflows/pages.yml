@@ -10,6 +10,7 @@ on:
       - "monorepo.json"
       - "scripts/monorepo/**"
       - ".github/workflows/pages.yml"
+      - ".github/workflows/site-indexnow.yml"
   pull_request:
     paths:
       - "docs/**"
@@ -22,7 +23,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-concurrency: { group: pages, cancel-in-progress: true }
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -44,10 +47,10 @@ jobs:
         run: node scripts/monorepo/link-test.mjs
       # Artifacts persist across re-runs of the same workflow; upload a unique name per attempt.
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with: { path: _site, name: "github-pages-${{ github.run_attempt }}" }
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     environment: { name: github-pages, url: "${{ steps.deploy.outputs.page_url || steps.deploy-retry.outputs.page_url }}" }
     runs-on: ubuntu-latest

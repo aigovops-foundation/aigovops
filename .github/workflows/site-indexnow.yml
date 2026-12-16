@@ -1,0 +1,74 @@
+name: indexnow
+
+on:
+  workflow_run:
+    workflows: [pages]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "changed = URLs changed in the last commit; all = every URL in sitemap.xml"
+        required: false
+        default: changed
+        type: choice
+        options: [changed, all]
+
+defaults:
+  run:
+    working-directory: site
+    shell: bash
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  ping:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.INDEXNOW_ENABLED != 'false' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+      - name: Wait for GitHub Pages to serve the new pages
+        run: sleep 90
+      - name: Ping IndexNow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.event.workflow_run.run_number }}
+          SCOPE: ${{ inputs.scope || 'changed' }}
+        run: |
+          if [ "$SCOPE" = all ]; then
+            python3 scripts/indexnow.py --all
+            exit
+          fi
+          if [ -n "$RUN_NUMBER" ]; then
+            # Compare deployments, not commits: a Pages build can include several main pushes.
+            before=$(gh api --method GET "repos/$GH_REPO/actions/workflows/pages.yml/runs" \
+              -f branch=main -f status=success -F per_page=100 |
+              jq -r --argjson number "$RUN_NUMBER" \
+                '[.workflow_runs[] | select(.run_number < $number and (.event == "push" or .event == "workflow_dispatch"))] | max_by(.run_number) | .head_sha // empty')
+            if [ -n "$before" ]; then
+              git fetch --no-tags --depth=1 origin "$before"
+            fi
+          else
+            before=HEAD~1
+          fi
+          if [ -z "$before" ] || ! git diff --quiet "$before" HEAD -- ':(top).github/workflows/site-indexnow.yml'; then
+            python3 scripts/indexnow.py --all
+          else
+            python3 scripts/indexnow.py --changed-since "$before"
+          fi

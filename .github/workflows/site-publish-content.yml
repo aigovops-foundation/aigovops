@@ -1,9 +1,8 @@
 name: publish-content
 
 # Drop a story in content/stories/ and it publishes. This renders Markdown into the blog, the
-# blog index and the RSS feed, and commits the result to main — GitHub Pages serves main, so the
-# post is live within a minute. A story dated in the future waits until its Tuesday. Same shape as fetch-linkedin-posts.yml (an automated commit of
-# generated files). Hand-made posts are never touched.
+# blog index and the RSS feed, commits the result to main, and requests a Pages rebuild.
+# A story dated in the future waits until its Tuesday. Hand-made posts are never touched.
 
 on:
   push:
@@ -29,9 +28,14 @@ permissions:
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     permissions:
       contents: write
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -47,15 +51,8 @@ jobs:
       - name: Refresh AI answer-engine files
         run: node scripts/build-llms-txt.mjs
       - name: Commit what changed
-        env:
-          # So the self-test's import of build_content.py stops writing
-          # scripts/__pycache__/*.pyc into the tree on every run (review council,
-          # 2026-09-30). The .pyc was TRACKED, so .gitignore never applied to it, and
-          # `git add -A` re-committed a byte-different copy every run — a fresh
-          # checkout restamps the source mtime, so the bytecode header changed each
-          # time. That made "No changes to commit." dead code and pushed an
-          # unreviewable binary to the branch Pages serves.
-          PYTHONDONTWRITEBYTECODE: "1"
+        id: commit
+        working-directory: .
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -71,7 +68,7 @@ jobs:
           #   TRANSLATIONS=content/translations  FOUNDERS_HTML=founders.html  blog/
           #   AEO indexes=llms.txt llms-full.txt
           # scripts/test-publish-contract.py asserts this list still covers them.
-          OUTPUTS="blog blog.html feed.xml sitemap.xml founders.html content/drafts content/translations llms.txt llms-full.txt"
+          OUTPUTS="site/blog site/blog.html site/feed.xml site/sitemap.xml site/founders.html site/content/drafts site/content/translations site/llms.txt site/llms-full.txt"
           # -A over the pathspec, not bare: -A still handles deletes and renames inside
           # those paths, which a plain `git add` does not, and that was the other half of
           # what #154 was reaching for.
@@ -79,9 +76,14 @@ jobs:
           # Anything dirty OUTSIDE the contract is the signal #153 never got. Fail on it
           # rather than committing it: a new write target is a one-line change here, and
           # a surprise file in the tree is exactly what must not reach a public URL.
-          if [ -n "$(git status --porcelain --untracked-files=all -- . ':(exclude)blog' ':(exclude)blog.html' ':(exclude)feed.xml' ':(exclude)sitemap.xml' ':(exclude)founders.html' ':(exclude)content/drafts' ':(exclude)content/translations' ':(exclude)llms.txt' ':(exclude)llms-full.txt')" ]; then
+          excludes=()
+          for output in $OUTPUTS; do
+            excludes+=(":(exclude)$output")
+          done
+          stray=$(git status --porcelain --untracked-files=all -- . "${excludes[@]}")
+          if [ -n "$stray" ]; then
             echo "::error::publish-content: the build left files outside its declared outputs — add them to OUTPUTS here if they are intended, or stop writing them:"
-            git status --porcelain --untracked-files=all -- . ':(exclude)blog' ':(exclude)blog.html' ':(exclude)feed.xml' ':(exclude)sitemap.xml' ':(exclude)founders.html' ':(exclude)content/drafts' ':(exclude)content/translations' ':(exclude)llms.txt' ':(exclude)llms-full.txt'
+            printf '%s\n' "$stray"
             exit 1
           fi
           if git diff --cached --quiet; then
@@ -103,4 +105,12 @@ jobs:
               echo "::error::publish-content: commit made locally but never reached origin/main after 3 push attempts"
               exit 1
             fi
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+  pages:
+    needs: publish
+    if: needs.publish.outputs.changed == 'true'
+    permissions:
+      actions: write
+    uses: ./.github/workflows/site-dispatch-pages.yml
