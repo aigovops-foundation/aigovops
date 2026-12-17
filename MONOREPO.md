@@ -1,5 +1,13 @@
 # Monorepo
 
+**Decision (2026-12-16, Bob): the monorepo cutover is shelved.** The
+[Foundation site](https://github.com/aigovops-foundation/aigovops-foundation-site-redesign-June2026-ken-and-bob)
+remains canonical for [www.aigovops-foundation.com](https://www.aigovops-foundation.com/).
+[Practice](https://github.com/aigovops-foundation/practice) and
+[NCW](https://github.com/aigovops-foundation/aigovops-ncw-ai-camp) remain canonical in
+their own repositories. The Phase 1 import ([#15](https://github.com/aigovops-foundation/aigovops/pull/15))
+was closed without merging. The tooling and migration sequence below are retained for reference.
+
 `monorepo.json` is the deployment manifest. Each project declares its source path
 (the working directory for its optional build command), URL prefix, output directory
 relative to the repo root, and legacy redirects. Phase 0
@@ -35,9 +43,9 @@ source history into the destination path, fetches it, and merges it without push
 Its test in `scripts/monorepo/monorepo.test.mjs` skips when `git-filter-repo` is not on
 PATH (CI installs it, so the test always runs there).
 
-## Migration phases
+## Migration phases (shelved)
 
-This is the plan's migration sequence; Phase 0 does not move a project.
+This was the proposed migration sequence; Phase 0 did not move a project.
 
 | Phase | Moves | Why this order | Effort |
 |---|---|---|---|
