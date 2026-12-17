@@ -121,7 +121,7 @@ export function parseAnswer(json) {
 async function callModel(url, request, apiKey) {
   const headers = { "content-type": "application/json", accept: "application/json" };
   if (apiKey) headers.authorization = `Bearer ${apiKey}`;
-  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(request) });
+  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(request), signal: AbortSignal.timeout(90_000) });
   const text = await res.text();
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${text.slice(0, 300)}`);
   return parseAnswer(JSON.parse(text));

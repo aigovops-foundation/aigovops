@@ -58,3 +58,17 @@ Before the model's pick goes onto real tickets, it should, on the same tickets:
 
 The scores it returns are not calibrated confidence, so any "only act when sure" threshold has to
 be set on these labelled tickets, not taken from the number.
+
+## Running it on a rented GPU (RunPod)
+
+`scripts/triage-trial-runpod.sh` rents one GPU on RunPod Secure Cloud (L40S first,
+then RTX A6000, L40, A40 or A100), starts NVIDIA's `vllm/vllm-openai:nemotron-3.5-decision-8b`
+image behind a one-time password, runs the trial against it and deletes the GPU when it
+finishes, fails or is stopped with Ctrl-C. It needs Homebrew, Node.js, a signed-in `gh`, and a
+RunPod API key, which it keeps in the Mac keychain as `runpod-api-key`. The L40S listed at
+$1.09 an hour on RunPod's pricing page on 2026-12-17; a run should take well under an hour,
+most of it the first 17 GB model download.
+
+```
+caffeinate -i bash scripts/triage-trial-runpod.sh ~/Downloads/files/triage-trial-gpu
+```
