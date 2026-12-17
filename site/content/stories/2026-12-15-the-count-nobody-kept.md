@@ -64,4 +64,4 @@ Bring it on Thursday, where a host marks it.
 
 The cameras were always on. The count never was. Sit down. What brought you in?
 
-— [The café](https://www.aigovops-foundation.com/academy.html?src=letter#problem) · [Level 300 worksheet](https://practice.aigovops-foundation.com/levels/300-hold/WORKSHEET.html) · [VH-005 in the cases](https://www.aigovops-foundation.com/f-ai-friday.html?id=VH-005)
+— [The café](https://www.aigovops-foundation.com/academy.html?src=letter#problem) · [Level 300 worksheet](https://www.aigovops-foundation.com/practice/levels/300-hold/WORKSHEET.html) · [VH-005 in the cases](https://www.aigovops-foundation.com/f-ai-friday.html?id=VH-005)
