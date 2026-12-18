@@ -93,6 +93,14 @@ test("triage: the suggested label and worker are read from the comment and the l
   assert.deepEqual(triageSuggestion({ labels: [] }, [{ body: "Looks fine" }]), { rung: null, worker: null });
 });
 
+test("triage: a blocked-by note supersedes a start recommendation until triage routes it again", () => {
+  const issue = { labels: [{ name: "worker:claude" }, { name: "triaged" }] };
+  const routed = { body: "Triage — start with `ready:lite`: copy on one page · worker: Claude" };
+  const deferred = { body: "Triage — blocked-by owner/repo#251: docs/one.md; revisit after that PR merges or closes" };
+  assert.deepEqual(triageSuggestion(issue, [routed, deferred]), { rung: null, worker: "claude" });
+  assert.deepEqual(triageSuggestion(issue, [routed, deferred, routed]), { rung: "lite", worker: "claude" });
+});
+
 const mergeTap = (over = {}) => ({ tap: { head: "abc123" }, pr: pull(), defaultBranch: "main", checks: green, review: clean, config, ...over });
 
 // A fake GitHub that answers from a table and records every write.

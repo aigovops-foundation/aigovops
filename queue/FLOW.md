@@ -9,7 +9,7 @@ this page names a start label or a worker that [WORK.md](WORK.md) does not.
 ```mermaid
 flowchart LR
   filed["1. Ticket filed<br/>a template, a Fo text,<br/>or something an agent found"]
-  triage["2. Nightly triage<br/>suggests the start label<br/>and the worker"]
+  triage["2. Nightly triage<br/>suggests the start label and worker<br/>or flags an overlapping PR"]
   start(["3. YOU: start it<br/>add ready:lite, ready<br/>or ready:ultra"]):::person
   devin["Devin<br/>starts at once;<br/>takes every ultra ticket"]:::worker
   claude["Claude<br/>checks every hour;<br/>lite and normal tickets"]:::worker
