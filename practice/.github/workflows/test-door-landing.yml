@@ -1,0 +1,36 @@
+name: test-door-landing
+
+# index.html: a door must land cleanly on "your first hour", with a way back — on
+# either path in (a hash link from the site's café doors, or an in-page click on this
+# page's own doors grid). scripts/test_door_landing.py checks both directly.
+
+on:
+  pull_request:
+    paths:
+      - index.html
+      - scripts/test_door_landing.py
+      - docs/THURSDAY.md
+      - assets/thursday.js
+      - scripts/test_thursday_fallback.py
+  push:
+    branches: [main]
+    paths:
+      - index.html
+      - scripts/test_door_landing.py
+      - docs/THURSDAY.md
+      - assets/thursday.js
+      - scripts/test_thursday_fallback.py
+
+permissions:
+  contents: read
+
+jobs:
+  door-landing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python3 scripts/test_door_landing.py
+      - run: python3 scripts/test_thursday_fallback.py

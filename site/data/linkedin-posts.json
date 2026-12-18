@@ -1,0 +1,117 @@
+{
+  "updated": "2026-12-16T07:04:41Z",
+  "feed_health": {
+    "bob": {
+      "ok": true,
+      "fetched": 10,
+      "published": 10,
+      "error": null
+    },
+    "ken": {
+      "ok": true,
+      "fetched": 10,
+      "published": 2,
+      "error": null
+    }
+  },
+  "bob": [
+    {
+      "title": "Privilege elevation is not identity proof. Problem: Valid identity ≠ privilege. Delegation chains, linked accounts, and context cl...",
+      "link": "https://www.linkedin.com/posts/bobrapp_privilege-elevation-is-not-identity-proof-activity-7538725192798347264-B1H9",
+      "date": "Tue, 15 Dec 2026 22:02:29 GMT",
+      "summary": "Privilege elevation is not identity proof. Problem: Valid identity ≠ privilege. Delegation chains, linked accounts, and context claims can elevate a low-risk agent. Solution: Re-authentication-as-code requires purpose-bound step-up, independent approval, exact scope/expiry, ident",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "A worker exposed to a hazard does not care whether the risk assessment was generated. Problem: AI risk tools classify workplace ha...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7538695267856846848-qOUE",
+      "date": "Tue, 15 Dec 2026 20:03:34 GMT",
+      "summary": "A worker exposed to a hazard does not care whether the risk assessment was generated. Problem: AI risk tools classify workplace hazards, and a generated assessment is filed as the control while the exposure it described was never measured. Solution: require the AI assessment to n",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "A diploma image is not a qualification. Problem: screening tools check uploaded certificates against a lookup that may be stale, s...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7538513702921142272-Sw99",
+      "date": "Tue, 15 Dec 2026 08:02:06 GMT",
+      "summary": "A diploma image is not a qualification. Problem: screening tools check uploaded certificates against a lookup that may be stale, so forged or withdrawn qualifications pass a check that looks authoritative. Solution: verify against the issuing authority record, not the document; r",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "One retry can become a cross-border bill. Govern agent spend as a privilege. PROBLEM: Paid calls, retries and credentials run away...",
+      "link": "https://www.linkedin.com/posts/bobrapp_one-retry-can-become-a-cross-border-bill-activity-7538498568953958401-uTMs",
+      "date": "Tue, 15 Dec 2026 07:01:57 GMT",
+      "summary": "One retry can become a cross-border bill. Govern agent spend as a privilege. PROBLEM: Paid calls, retries and credentials run away. SOLUTION: Cap, anomaly-alert, kill, quarantine, reconcile; name a human. SUMMARY: Scope authority; preserve immutable evidence; keep an independent",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "An AI may rank organ offers, not decide who receives one. Problem: Ranking can become allocation. Solution/Summary: AI may rank, e...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7538362905428365313-bhFo",
+      "date": "Mon, 14 Dec 2026 22:02:53 GMT",
+      "summary": "An AI may rank organ offers, not decide who receives one. Problem: Ranking can become allocation. Solution/Summary: AI may rank, estimate logistics and cold-ischemia windows, and flag data faults. A named transplant physician/surgeon alone accepts or refuses, with recorded reason",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "A water allocation model that decides who gets cut is a policy instrument, not a dashboard. Problem: allocation and forecasting to...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7538332447155879936-8dmK",
+      "date": "Mon, 14 Dec 2026 20:01:51 GMT",
+      "summary": "A water allocation model that decides who gets cut is a policy instrument, not a dashboard. Problem: allocation and forecasting tools weight entitlement, rainfall and carryover, and a parameter change redistributes water between users with no published rationale. Solution: freeze",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "No model should guess who is a refugee. Problem: eligibility systems infer legal status from address, language and employer patter...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7538151380704956416-_FwF",
+      "date": "Mon, 14 Dec 2026 08:02:21 GMT",
+      "summary": "No model should guess who is a refugee. Problem: eligibility systems infer legal status from address, language and employer patterns, and the inference becomes a barrier to a service someone is entitled to. Solution: ban inference of legal status, nationality or migration categor",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "Retiring an AI agent is a governance event with an evidence chain, not a delete button. / AI代理退役是必须留证的治理事件，不是简单删除。 Problem/问题: Sil...",
+      "link": "https://www.linkedin.com/posts/bobrapp_retiring-an-ai-agent-is-a-governance-event-activity-7538136197702021120-qxLU",
+      "date": "Mon, 14 Dec 2026 07:02:01 GMT",
+      "summary": "Retiring an AI agent is a governance event with an evidence chain, not a delete button. / AI代理退役是必须留证的治理事件，不是简单删除。 Problem/问题: Silent shutdown leaves access, dependencies, memory/vector stores, derived data, vendors and users behind. Solution/方案: Named human owner + scoped author",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "Problem: Approved YAML/Rego can compile into runtime rules with changed meaning. Checksums prove bytes, not behavior. Coverage, ca...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-grow-ai-governance-activity-7538000413632163840-qXHJ",
+      "date": "Sun, 13 Dec 2026 22:02:28 GMT",
+      "summary": "Problem: Approved YAML/Rego can compile into runtime rules with changed meaning. Checksums prove bytes, not behavior. Coverage, canaries, and generic tests do not prove equivalence. Solution: Policy Compiler Equivalence-as-Code is a new release gate. Compare approved policy and c",
+      "image": null,
+      "author": "Bob Rapp"
+    },
+    {
+      "title": "A registration cancelled by a risk score closes a service a person depends on. Problem: provider screening tools score suitability...",
+      "link": "https://www.linkedin.com/posts/bobrapp_aigovops-foundation-events-events-calendar-activity-7537970227872198656-QE1Z",
+      "date": "Sun, 13 Dec 2026 20:02:31 GMT",
+      "summary": "A registration cancelled by a risk score closes a service a person depends on. Problem: provider screening tools score suitability from proxies, and a suspension removes a service before anyone checks whether the evidence supports it. Solution: require a stated ground and evidenc",
+      "image": null,
+      "author": "Bob Rapp"
+    }
+  ],
+  "ken": [
+    {
+      "title": "Girish Bablani “Ken has a lot of experience around managing test and quality. He is always willing to think of new frontiers to push and how to best use technology to enhance quality.”",
+      "link": "https://www.linkedin.com/in/gbablani?trk=public_profile_recommendations",
+      "date": "",
+      "summary": "",
+      "image": null,
+      "author": "Ken Johnston"
+    },
+    {
+      "title": "Paul Li, Ph.D. “Ken and I were some of the first people to join the Windows 10 Core Data Science organization. Working with Ken, I always appreciated his strategic vision, and collaborative leadership style. During our time together at Microsoft, Ken consistently demonstrated a remarkable talent for balancing cutting-edge innovation with ethical considerations, particularly in his pioneering work implementing responsible AI standards across a 5,000-person organization. Any organization would be fortunate to have Ken—he brings technical excellence, ethical leadership, and a proven ability to scale data science practices across large enterprises. His rare combination of deep technical knowledg",
+      "link": "https://www.linkedin.com/in/paul-l-li?trk=public_profile_recommendations",
+      "date": "",
+      "summary": "",
+      "image": null,
+      "author": "Ken Johnston"
+    }
+  ]
+}
