@@ -5,7 +5,8 @@
 
 **Live site:** https://bobrapp.github.io/Aigovops-Foundation-Open-Source-V4-10k/
 
-Monorepo deployment and migration tooling: [MONOREPO.md](MONOREPO.md).
+The monorepo cutover is shelved. The Foundation site, Practice and NCW remain in
+their own canonical repositories. See [the retained monorepo runbook](MONOREPO.md).
 
 **Work queue:** tickets live in GitHub Issues — see [CONTRIBUTING.md#the-work-queue](CONTRIBUTING.md#the-work-queue).
 
