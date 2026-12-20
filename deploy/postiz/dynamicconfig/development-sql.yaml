@@ -1,0 +1,7 @@
+# Temporal dynamic config, as shipped with the official Postiz compose.
+limit.maxIDLength:
+  - value: 255
+    constraints: {}
+system.forceSearchAttributesCacheRefreshOnRead:
+  - value: true
+    constraints: {}

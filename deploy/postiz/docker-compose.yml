@@ -1,0 +1,166 @@
+# Self-hosted Postiz for the Foundation's social posting.
+# Based on the official compose (github.com/gitroomhq/postiz-docker-compose), with every image
+# pinned, nothing published beyond loopback, and Caddy as an optional profile.
+# Values come from ./.env (copy env.example). The defaults below are for a throwaway local or
+# CI run only; deploy.sh refuses to go live with them. How to deploy: RUNBOOK.md.
+name: postiz
+
+services:
+  postiz:
+    image: ghcr.io/gitroomhq/postiz-app:v2.30.0
+    restart: always
+    environment:
+      MAIN_URL: "${POSTIZ_URL:-http://localhost:4007}"
+      FRONTEND_URL: "${POSTIZ_URL:-http://localhost:4007}"
+      NEXT_PUBLIC_BACKEND_URL: "${POSTIZ_URL:-http://localhost:4007}/api"
+      BACKEND_INTERNAL_URL: "http://localhost:3000"
+      JWT_SECRET: "${JWT_SECRET:-local-only-not-for-deploy}"
+      DATABASE_URL: "postgresql://postiz:${POSTGRES_PASSWORD:-local-only-not-for-deploy}@postiz-postgres:5432/postiz"
+      REDIS_URL: "redis://postiz-redis:6379"
+      TEMPORAL_ADDRESS: "temporal:7233"
+      IS_GENERAL: "true"
+      RUN_CRON: "true"
+      DISABLE_REGISTRATION: "${DISABLE_REGISTRATION:-false}"
+      NOT_SECURED: "${NOT_SECURED:-true}"
+      STORAGE_PROVIDER: "local"
+      UPLOAD_DIRECTORY: "/uploads"
+      NEXT_PUBLIC_UPLOAD_DIRECTORY: "/uploads"
+      LINKEDIN_CLIENT_ID: "${LINKEDIN_CLIENT_ID:-}"
+      LINKEDIN_CLIENT_SECRET: "${LINKEDIN_CLIENT_SECRET:-}"
+    volumes:
+      - postiz-config:/config/
+      - postiz-uploads:/uploads/
+    ports:
+      - "127.0.0.1:${POSTIZ_PORT:-4007}:5000"
+    networks: [postiz-network, temporal-network]
+    depends_on:
+      postiz-postgres: { condition: service_healthy }
+      postiz-redis: { condition: service_healthy }
+      temporal: { condition: service_healthy }
+
+  postiz-postgres:
+    image: postgres:17.2-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postiz
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-local-only-not-for-deploy}"
+      POSTGRES_DB: postiz
+    volumes:
+      - postiz-postgres:/var/lib/postgresql/data
+    networks: [postiz-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postiz -d postiz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  postiz-redis:
+    image: redis:7.2.5-alpine
+    restart: always
+    volumes:
+      - postiz-redis:/data
+    networks: [postiz-network]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  # --- Temporal: Postiz's job queue since v2.12. Reachable only on temporal-network. ---
+  temporal-elasticsearch:
+    image: elasticsearch:7.17.27
+    restart: always
+    environment:
+      - cluster.routing.allocation.disk.threshold_enabled=true
+      - cluster.routing.allocation.disk.watermark.low=512mb
+      - cluster.routing.allocation.disk.watermark.high=256mb
+      - cluster.routing.allocation.disk.watermark.flood_stage=128mb
+      - discovery.type=single-node
+      - ES_JAVA_OPTS=-Xms256m -Xmx256m
+      - xpack.security.enabled=false
+    volumes:
+      - temporal-elasticsearch:/usr/share/elasticsearch/data
+    networks: [temporal-network]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  temporal-postgresql:
+    image: postgres:16.6
+    restart: always
+    environment:
+      POSTGRES_USER: temporal
+      POSTGRES_PASSWORD: "${TEMPORAL_DB_PASSWORD:-local-only-not-for-deploy}"
+    volumes:
+      - temporal-postgres:/var/lib/postgresql/data
+    networks: [temporal-network]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U temporal"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  temporal:
+    image: temporalio/auto-setup:1.28.1
+    restart: always
+    environment:
+      - DB=postgres12
+      - DB_PORT=5432
+      - POSTGRES_USER=temporal
+      - POSTGRES_PWD=${TEMPORAL_DB_PASSWORD:-local-only-not-for-deploy}
+      - POSTGRES_SEEDS=temporal-postgresql
+      - DYNAMIC_CONFIG_FILE_PATH=config/dynamicconfig/development-sql.yaml
+      - ENABLE_ES=true
+      - ES_SEEDS=temporal-elasticsearch
+      - ES_VERSION=v7
+      - TEMPORAL_NAMESPACE=default
+    volumes:
+      - ./dynamicconfig:/etc/temporal/config/dynamicconfig
+    networks: [temporal-network]
+    depends_on:
+      temporal-postgresql: { condition: service_healthy }
+      temporal-elasticsearch: { condition: service_healthy }
+    healthcheck:
+      # The gRPC frontend listens on the container's address, not on loopback.
+      test: ["CMD-SHELL", "temporal operator cluster health --address $$(hostname -i):7233 | grep -q SERVING"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  # --- TLS. Only with `--profile caddy`, for a host that has nothing on ports 80 and 443. ---
+  caddy:
+    profiles: [caddy]
+    image: caddy:2.8.4-alpine
+    restart: always
+    environment:
+      POSTIZ_DOMAIN: "${POSTIZ_DOMAIN:-localhost}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [postiz-network]
+    depends_on: [postiz]
+
+volumes:
+  postiz-config:
+  postiz-uploads:
+  postiz-postgres:
+  postiz-redis:
+  temporal-elasticsearch:
+  temporal-postgres:
+  caddy-data:
+  caddy-config:
+
+networks:
+  postiz-network:
+  temporal-network:
