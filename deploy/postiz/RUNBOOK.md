@@ -37,13 +37,14 @@ Foundation's own records say (Omni repository, `docs/INFRASTRUCTURE.md` and `doc
 
 | Host | Recorded | Fit |
 |---|---|---|
-| Droplet A, `178.128.146.152` (`aigovops-foundation-v1`) | Production Omni and member data, run natively, no Docker on the image | No. Do not add a public third-party app next to member data. |
-| Droplet B, `198.199.121.180` | 2 vCPU, 7.8 GiB RAM, 116 GB disk at 7% used (July 2026); its name says 4 GB (June 2026). Already runs the Library stack, Keycloak, Vault, OPA, Grafana, Prometheus, pre-prod Omni, and Caddy on ports 80 and 443 | The candidate. Disk has room. RAM depends on which of the two records is current, so measure it. |
+| Droplet A (`aigovops-foundation-v1`) | Production Omni and member data, run natively, no Docker on the image | No. Do not add a public third-party app next to member data. |
+| Droplet B | 2 vCPU, 7.8 GiB RAM, 116 GB disk at 7% used (July 2026); its name says 4 GB (June 2026). Already runs the Library stack, Keycloak, Vault, OPA, Grafana, Prometheus, pre-prod Omni, and Caddy on ports 80 and 443 | The candidate. Disk has room. RAM depends on which of the two records is current, so measure it. |
 
-Measure, read-only, before deciding (it prints free RAM, free disk and `RESULT: fits` or `does not fit`):
+Server addresses are kept out of this public repository; droplet B's is in the Omni repository's
+`docs/INFRASTRUCTURE.md`. Measure, read-only, before deciding (it prints free RAM, free disk and `RESULT: fits` or `does not fit`):
 
 ```
-ssh root@198.199.121.180 'bash -s' < deploy/postiz/preflight.sh
+ssh root@<droplet-b-ip> 'bash -s' < deploy/postiz/preflight.sh
 ```
 
 One thing to weigh even if it fits: droplet B also holds Vault and the unencrypted peer backups of
@@ -68,7 +69,7 @@ Cloudflare, zone `aigovops-foundation.com`, DNS, Add record:
 |---|---|
 | Type | `A` |
 | Name | `social` |
-| IPv4 address | the host's IP (`198.199.121.180` for droplet B) |
+| IPv4 address | the host's IP (droplet B's is in the Omni repository's `docs/INFRASTRUCTURE.md`) |
 | Proxy status | DNS only (grey cloud), so Caddy can get its certificate |
 | TTL | Auto |
 
