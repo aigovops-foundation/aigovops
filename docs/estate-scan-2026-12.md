@@ -10,7 +10,7 @@ only; the detail is held privately for the founders.
 ## What was read, and what was not
 
 - **Read:** a full clone (every branch, full history) of 91 repositories in `aigovops-foundation`
-  (37 active, 54 archived; 31 public, 60 private) and of 13 of the 15 named `bobrapp` repositories.
+  (34 active, 57 archived; 33 public, 58 private) and of 13 of the 15 named `bobrapp` repositories.
   No other `bobrapp` repository was opened, read or listed.
 - **Checks run:** file and history facts from the clones, a search for old personal-account
   addresses at the tip of each default branch, a secret scan over full history (gitleaks 8.30.1,
@@ -197,7 +197,7 @@ Ranked, most valuable first. These are proposals; no ticket has been filed.
    - Outcome: each one is ruled Foundation or personal, and the personal ones leave the organization.
    - Where: the eight repositories in Part 2, section 3 — check privately.
    - Proof: a one-line ruling per repository in the founders' private notes.
-7. **Fix** — the remaining secrets in private repositories.
+7. **Fix** — the remaining secrets, public and private.
    - Outcome: each credential is revoked or ruled harmless.
    - Where: `vendor-decision-console`, `foundation-mono-dryrun`, `aigovops-beacon`, `aigovops` and the eight archived prototypes in Part 2, section 2 — secret found: check privately.
    - Proof: a ruling per repository in the founders' private notes.
@@ -232,4 +232,4 @@ Ranked, most valuable first. These are proposals; no ticket has been filed.
 15. **Delete-candidate** — the monorepo dry run, and the nine archived personal prototypes.
     - Outcome: the dry run is deleted once its secrets are dealt with; the nine archived `bobrapp` prototypes are dropped from the move list.
     - Where: `foundation-mono-dryrun`; the nine archived repositories in Part 1.
-    - Proof: the repository is gone from the organization list; the move list is down to zero.
+    - Proof: the repository is gone from the organization list; the nine are off the move list.
