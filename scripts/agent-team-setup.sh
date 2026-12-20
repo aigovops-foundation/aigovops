@@ -11,7 +11,7 @@
 set -euo pipefail
 
 CONTEXT_DIR="${CONTEXT_DIR:-$HOME/agent-context}"
-CONTEXT_REPO="${CONTEXT_REPO:-bobrapp/agent-context}"
+CONTEXT_REPO="${CONTEXT_REPO:-aigovops-foundation/agent-context}"
 OP_ENV="$HOME/.config/agent-team/op.env"
 DEVIN_REF="${DEVIN_REF:-op://Private/Devin API key/credential}"
 TEMPLATE_URL="repos/aigovops-foundation/aigovops/contents/docs/agent-team/global-AGENTS.md"
@@ -107,8 +107,8 @@ if ask "Set this up now (any existing global files are kept inside the new one a
     git -C "$CONTEXT_DIR" push -q 2>/dev/null && ok "pushed to GitHub" || skip "couldn't push; run 'git -C $CONTEXT_DIR push' later"
   elif gh api "repos/$CONTEXT_REPO" >/dev/null 2>&1; then
     skip "github.com/$CONTEXT_REPO already exists; rename $CONTEXT_DIR and run this again to use it"
-  elif ask "Create a PRIVATE GitHub repo 'agent-context' under your account and push it?"; then
-    (cd "$CONTEXT_DIR" && gh repo create agent-context --private --source . --push)
+  elif ask "Create the PRIVATE GitHub repo $CONTEXT_REPO and push it?"; then
+    (cd "$CONTEXT_DIR" && gh repo create "$CONTEXT_REPO" --private --source . --push)
   fi
 else skip "skipped"; fi
 
