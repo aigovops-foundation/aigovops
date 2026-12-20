@@ -70,19 +70,20 @@ project through `~/agent-context`. Where each agent works:
 The shared rules already live in the private repo [bobrapp/agent-context] (AGENTS.md and the
 `agent-team` skill), so every Mac and every cloud agent starts from the same files.
 
-Steps only Bob can take, each one tap or one paste:
+Steps only Bob can take: one paste on the Mac.
 
-1. Merge this pull request.
-2. On the Mac, paste the one-line setup command and answer **y** once. It installs Devin CLI,
-   links the shared rules and default skill into Claude Code and Devin, asks for one hidden paste
-   of the Devin API key and saves it straight into 1Password, and connects Devin, Fo and
-   DeepWiki to Claude Code.
-3. Give Devin's GitHub app access to `bobrapp/agent-context` (GitHub Settings > Applications >
-   Devin > Configure), so cloud Devin reads the same rules.
-4. In Claude Duet, add the Mac under Computers.
+1. On the Mac, paste the one-line setup command (it ends in `--yes`, so nothing else is asked).
+   It installs Devin CLI, links the shared rules and default skill into Claude Code and Devin,
+   asks for one hidden paste of the Devin API key only if 1Password doesn't have it yet and
+   saves it straight into 1Password, connects Devin, Fo and DeepWiki to Claude Code, and gives
+   Devin's GitHub app read access to `bobrapp/agent-context` when that app is installed for
+   chosen repos only.
+2. Claude Duet's Computers screen: the Mac is already connected (Dec 16, 2026). On a new Mac,
+   run `claude remote-control` there.
 
-**Mac setup.** [scripts/agent-team-setup.sh] asks once at the start (y does every step, N asks
-step by step), keeps and backs up any existing global rules, and never shows or writes the key.
+**Mac setup.** [scripts/agent-team-setup.sh] takes `--yes` to do every step, or asks once at the
+start (y does every step, N asks step by step), keeps and backs up any existing global rules,
+and never shows or writes the key.
 
 [bobrapp/agent-context]: https://github.com/bobrapp/agent-context
 [queue/agents.json]: ../queue/agents.json

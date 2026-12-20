@@ -6,8 +6,8 @@
 # Nothing is sent to anyone. Secrets stay in 1Password: the only key you paste (Devin's) goes
 # straight into 1Password and is never shown, logged or written to a file.
 #
-# One paste (after the pull request merges):
-#   bash <(gh api repos/aigovops-foundation/aigovops/contents/scripts/agent-team-setup.sh -H "Accept: application/vnd.github.raw")
+# One paste (--yes does every step without asking; leave it off to be asked step by step):
+#   bash <(gh api repos/aigovops-foundation/aigovops/contents/scripts/agent-team-setup.sh -H "Accept: application/vnd.github.raw") --yes
 set -euo pipefail
 
 CONTEXT_DIR="${CONTEXT_DIR:-$HOME/agent-context}"
@@ -30,10 +30,14 @@ have() { command -v "$1" >/dev/null 2>&1; }
 
 say "Agent team setup"
 echo "  It installs Devin CLI (and gh, node, 1Password CLI if missing), links your shared rules and"
-echo "  default skill into Claude Code and Devin, saves your Devin key in 1Password, and connects"
-echo "  Devin, Fo and DeepWiki to Claude Code. Your existing settings are kept and backed up."
-printf '  Do all of it now? y = everything, N = ask me step by step [y/N] '
-read -r _all </dev/tty || _all=""; [[ "$_all" =~ ^[Yy] ]] && ALL=1
+echo "  default skill into Claude Code and Devin, saves your Devin key in 1Password, connects"
+echo "  Devin, Fo and DeepWiki to Claude Code, and gives Devin's GitHub app read access to your"
+echo "  private shared rules repo ($CONTEXT_REPO). Your existing settings are kept and backed up."
+if [[ "${1:-}" == "--yes" ]]; then ALL=1; echo "  --yes: doing every step."
+else
+  printf '  Do all of it now? y = everything, N = ask me step by step [y/N] '
+  read -r _all </dev/tty || _all=""; [[ "$_all" =~ ^[Yy] ]] && ALL=1
+fi
 
 say "1. Checking the tools you already have"
 missing=()
@@ -154,9 +158,34 @@ ALIASES
   ok "open a new Terminal window to use them"
 fi
 
-say "6. Let the cloud reach this Mac"
-echo "  Claude Duet: open the Computers screen, tap Add a computer, and follow its steps on this Mac."
-echo "  Devin: Devin Desktop or 'devin' in Terminal works on this Mac; cloud Devin works in GitHub."
+say "6. Let the cloud reach this Mac and your shared rules"
+# Devin's GitHub app needs read access to the shared rules repo. Only adds that one repo to an
+# installation that already lists chosen repos; never installs the app or changes anything else.
+devin_access() {
+  local owner="${CONTEXT_REPO%%/*}" settings="https://github.com/settings/installations" repo_id insts inst
+  repo_id="$(gh api "repos/$CONTEXT_REPO" --jq .id 2>/dev/null)" || { skip "can't see github.com/$CONTEXT_REPO"; return 0; }
+  # Only the Devin installation on the rules repo's own account counts.
+  if ! insts="$(gh api user/installations --paginate \
+      --jq ".installations[] | select((.app_slug | test(\"devin\")) and .account.login == \"$owner\") | \"\\(.id) \\(.repository_selection)\"" 2>/dev/null)"; then
+    skip "GitHub didn't let this login list app installations. Add $CONTEXT_REPO to Devin at $settings"
+    return 0
+  fi
+  inst="${insts%%$'\n'*}"
+  [[ -n "$inst" ]] || { skip "Devin's GitHub app isn't installed on $owner, so nothing to add"; return 0; }
+  set -- $inst
+  if [[ "$2" == "all" ]]; then ok "Devin's GitHub app already sees all of $owner's repos"; return 0; fi
+  if gh api "user/installations/$1/repositories" --paginate --jq '.repositories[].id' 2>/dev/null | grep -qx "$repo_id"; then
+    ok "Devin already has $CONTEXT_REPO"; return 0
+  fi
+  if ask "Give Devin's GitHub app read access to $CONTEXT_REPO (your private shared rules)?"; then
+    if gh api -X PUT "user/installations/$1/repositories/$repo_id" >/dev/null 2>&1; then ok "Devin can now read $CONTEXT_REPO"
+    else skip "GitHub refused; add $CONTEXT_REPO to Devin at $settings"; fi
+  fi
+}
+devin_access
+if have claude; then
+  echo "  Claude Duet: if this Mac isn't on the Computers screen yet, run 'claude remote-control' in $CONTEXT_DIR."
+fi
 echo "  Fo: works from its own cloud; on this Mac it is reached through Claude Code (step 5)."
 
 say "Done. Nothing was sent to anyone. Backups end in .bak-$STAMP."
