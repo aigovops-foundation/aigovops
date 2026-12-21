@@ -195,6 +195,70 @@ Only after step 8.3 worked, and for the company page only after LinkedIn approve
 API. Postiz cloud, Settings, Billing, cancel. Posts already scheduled in the cloud are not moved:
 let them go out first, or recreate them.
 
+## Other social channels
+
+Bluesky needs no keys and is already connected. LinkedIn's two keys are in step 5 (LinkedIn itself
+waits on the Advertising API review).
+
+For each network below, paste the keys into `.env` on the host, run `./deploy.sh`, and save the
+updated `.env` in 1Password. Because `deploy.sh` reads `.env` as shell (`. ./.env`), wrap any value
+containing `&`, `$` or a space in single quotes. No secret goes in this repository.
+
+### FOUNDER: Mastodon
+
+- **Redirect address:** `https://social.aigovops-foundation.com/integrations/social/mastodon`
+- **Where the keys come from:** Mastodon's app is registered through the instance's API
+  (`POST /api/v1/apps`), not in its web pages, with scopes `write:statuses write:media profile`.
+  The Foundation's account is on `mastodon.social`, so set `MASTODON_URL=https://mastodon.social`:
+
+```
+curl -sS -X POST https://mastodon.social/api/v1/apps \
+  -F 'client_name=AiGovOps Foundation Social' \
+  -F 'redirect_uris=https://social.aigovops-foundation.com/integrations/social/mastodon' \
+  -F 'scopes=write:statuses write:media profile' \
+  -F 'website=https://www.aigovops-foundation.com'
+```
+
+- Copy `client_id` → `MASTODON_CLIENT_ID` and `client_secret` → `MASTODON_CLIENT_SECRET` from the
+  JSON response, then run `./deploy.sh` and connect Mastodon in Postiz.
+
+### FOUNDER: Threads
+
+- **Redirect address:** `https://social.aigovops-foundation.com/integrations/social/threads`
+- **Where the keys come from:** Meta for Developers (<https://developers.facebook.com/apps/>), create
+  an app with the **Threads API** use case. Add the redirect address under **Use cases → Access the
+  Threads API → Settings**, then copy **Threads app ID** → `THREADS_APP_ID` and **Threads app
+  secret** → `THREADS_APP_SECRET`.
+
+### FOUNDER: Facebook and Instagram
+
+- **Redirect addresses:**
+  - Facebook Page: `https://social.aigovops-foundation.com/integrations/social/facebook`
+  - Instagram (through Facebook): `https://social.aigovops-foundation.com/integrations/social/instagram`
+  - Instagram standalone: `https://social.aigovops-foundation.com/integrations/social/instagram-standalone`
+- **Where the keys come from:**
+  - **Facebook Page and Instagram through Facebook:** Meta for Developers
+    (<https://developers.facebook.com/apps/>), app with Facebook Login for Business. Add the
+    `facebook` and `instagram` redirect addresses and copy **App ID** → `FACEBOOK_APP_ID` and
+    **App secret** → `FACEBOOK_APP_SECRET`.
+  - **Instagram standalone:** Meta for Developers app with **Instagram API with Instagram Login**.
+    Add the `instagram-standalone` redirect address and copy **Instagram app ID** →
+    `INSTAGRAM_APP_ID` and **Instagram app secret** → `INSTAGRAM_APP_SECRET`.
+
+### FOUNDER: X
+
+- **Redirect address:** `https://social.aigovops-foundation.com/integrations/social/x`
+- **Where the keys come from:** X Developer Portal (<https://developer.x.com/en/portal/dashboard>),
+  under the app's **User authentication settings** (paste the redirect address) and **Keys and
+  tokens**:
+  - **OAuth 1.0a app:** Consumer Keys → **API Key** → `X_API_KEY`, **API Key Secret** →
+    `X_API_SECRET`.
+  - **OAuth 2.0 app:** set `X_OAUTH_VERSION=2`, and copy OAuth 2.0 **Client ID** → `X_CLIENT_ID`
+    and **Client Secret** → `X_CLIENT_SECRET`.
+  - **Optional:** set `DISABLE_X_ANALYTICS=true` if the app tier does not include analytics.
+- **Billing:** X bills API posting per request with prepaid credits; a founder buys credits in the
+  X Developer Portal before posting.
+
 ## Backup
 
 `deploy.sh` installs `/etc/cron.d/postiz-backup`: every night at 03:17 host time `backup.sh` writes

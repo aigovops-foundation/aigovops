@@ -37,15 +37,52 @@ test('scripts are executable', () => {
   }
 });
 
+test('social provider keys are passed to the postiz service and empty in env.example', () => {
+  const env = read('env.example');
+  const postizService = compose.match(/^  postiz:\n([\s\S]*?)(?=^  [a-z0-9-]+:|\nvolumes:)/m);
+  assert.ok(postizService, 'could not locate postiz service block in docker-compose.yml');
+  const block = postizService[1];
+
+  const socialVars = [
+    'MASTODON_URL', 'MASTODON_CLIENT_ID', 'MASTODON_CLIENT_SECRET',
+    'THREADS_APP_ID', 'THREADS_APP_SECRET',
+    'FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET',
+    'INSTAGRAM_APP_ID', 'INSTAGRAM_APP_SECRET',
+    'X_API_KEY', 'X_API_SECRET',
+    'X_OAUTH_VERSION', 'X_CLIENT_ID', 'X_CLIENT_SECRET',
+    'DISABLE_X_ANALYTICS',
+  ];
+
+  for (const name of socialVars) {
+    assert.match(
+      block,
+      new RegExp(`^\\s+${name}:\\s*"\\$\\{${name}:-\\}"$`, 'm'),
+      `${name} must appear as "\${${name}:-}" on the postiz service in docker-compose.yml`
+    );
+    assert.match(env, new RegExp(`^${name}=$`, 'm'), `${name} must be empty in env.example`);
+  }
+  assert.match(env, /single quotes/i, 'env.example must note single-quoting values for shell sourcing');
+});
+
 test('the runbook gives the founder every value to paste, the cost and the cutover order', () => {
   for (const value of [
     'https://social.aigovops-foundation.com/integrations/social/linkedin',
     'https://social.aigovops-foundation.com/integrations/social/linkedin-page',
+    'https://social.aigovops-foundation.com/integrations/social/mastodon',
+    'https://social.aigovops-foundation.com/integrations/social/threads',
+    'https://social.aigovops-foundation.com/integrations/social/facebook',
+    'https://social.aigovops-foundation.com/integrations/social/instagram',
+    'https://social.aigovops-foundation.com/integrations/social/instagram-standalone',
+    'https://social.aigovops-foundation.com/integrations/social/x',
     'https://social.aigovops-foundation.com/api',
     'POSTIZ_API_URL', 'POSTIZ_API_KEY',
     'Share on LinkedIn', 'Sign In with LinkedIn using OpenID Connect', 'Advertising API',
     'openid', 'profile', 'w_member_social', 'r_basicprofile',
     'rw_organization_admin', 'w_organization_social', 'r_organization_social',
+    '### FOUNDER: Mastodon', '### FOUNDER: Threads',
+    '### FOUNDER: Facebook and Instagram', '### FOUNDER: X',
+    'POST /api/v1/apps', 'write:statuses write:media profile', 'https://mastodon.social',
+    'prepaid credits',
     '## Monthly cost', '$24', '## Backup', '## Upgrade',
   ]) {
     assert.ok(runbook.includes(value), `RUNBOOK.md is missing: ${value}`);
