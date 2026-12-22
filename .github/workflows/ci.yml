@@ -26,6 +26,7 @@ jobs:
       - run: node --test test/control-board.test.mjs
       - run: node --test test/agent-board.test.mjs
       - run: node --test test/crm-mail-rule.test.mjs
+      - run: node --test test/healthcheck-ping.test.mjs
       - run: |
           if ! command -v git-filter-repo >/dev/null; then
             sudo apt-get update
