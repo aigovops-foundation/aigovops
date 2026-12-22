@@ -49,10 +49,24 @@ is Devin's. Wherever this file says `<worker>`, use your own name.
 - Every Claude check that reaches GitHub adds one line to the run log in the text of
   aigovops-foundation/aigovops#58 (label `worker-log`): what it picked up, or why it did nothing.
 
+## Pause switch
+
+One open issue labelled `estate-paused` in `aigovops-foundation/aigovops` stops every GitHub-side
+agent, and closing it lets them carry on. It covers the nightly triage ([TRIAGE.md](TRIAGE.md)),
+the estate sweep (including its merges), the Claude worker and the Devin starts.
+
+- Every agent checks for an open `estate-paused` issue in `aigovops-foundation/aigovops` before it
+  does anything else.
+- While one is open, the agent exits quietly: no lock, no comment, no label change, no pull
+  request, no merge, no digest.
+- If the switch cannot be read, that counts as paused.
+- No agent ever opens, closes or edits an `estate-paused` issue; only a person does.
+- `claude-paused` (under Workers above) still pauses Claude on its own.
+
 ## Steps
 
 Do, in order:
-0. Lock. Re-read the issue's current labels with your git tools. If it carries a worker label that is not yours, it is not your ticket: do nothing and stop, with no comment and no label change. The one exception is a ticket started with `ready:ultra`, which is Devin's whatever its worker label says (see Workers). If it is closed or carries `blocked`, do nothing and stop. If it carries `in-progress`, another run owns it: do nothing and stop, unless you are Claude and the ticket meets the stale-lock rule in Workers; then keep `in-progress` and say in your first comment that you are taking over. Otherwise add the label `in-progress`.
+0. Pause check and lock. First check for an open issue labelled `estate-paused` in `aigovops-foundation/aigovops`: if one is open, or if it cannot be read, do nothing and stop, with no comment and no label change (and never open, close or edit it). Then re-read the issue's current labels with your git tools. If it carries a worker label that is not yours, it is not your ticket: do nothing and stop, with no comment and no label change. The one exception is a ticket started with `ready:ultra`, which is Devin's whatever its worker label says (see Workers). If it is closed or carries `blocked`, do nothing and stop. If it carries `in-progress`, another run owns it: do nothing and stop, unless you are Claude and the ticket meets the stale-lock rule in Workers; then keep `in-progress` and say in your first comment that you are taking over. Otherwise add the label `in-progress`.
 1. Read the issue. The repository the change lands in is the Task template's "Where" field or the Bug template's "Repository" field (a Bug's "Where" is the page, run or command that shows the problem); if it says "other / not sure", infer it from the Outcome (Task) or from Where, Expected and Actual (Bug), and say which you chose in your first issue comment. Read that repository's CLAUDE.md / AGENTS.md / CONTRIBUTING.md and follow them.
 2. Comment once on the issue: "Picked up by <worker> (<rung>) — plan: <two or three lines>". If the ticket is not clear enough to finish without a decision from a human, do not guess: comment with the one question (options with the reason for each), remove your start label and `in-progress`, add `blocked`, and stop.
 3. Work on a branch named <worker>/<unix-time>-issue-<number>, in lower case (devin/... or claude/...). Make the smallest change that makes the Outcome true. Add or update the test the "Proof" field names; run the repository's test battery and keep it green. You may open the live estate pages (aigovops-foundation.com, aigovops.org and their subdomains) read-only to check a Proof; never submit forms there.

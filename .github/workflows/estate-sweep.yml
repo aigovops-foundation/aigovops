@@ -10,7 +10,9 @@ name: estate-sweep
 #    so those PRs are reported "cannot read check runs" and never merged; use a classic token with
 #    the `repo` scope (or a GitHub App) to automerge there. Without any secret the sweep reads public
 #    data with GITHUB_TOKEN and never merges. Private repos appear in the digest as counts only.
-#    Kill switch: set the repository variable ESTATE_AUTOMERGE to "off".
+#    Kill switches: open an issue labelled `estate-paused` in aigovops-foundation/aigovops (stops
+#    the whole sweep and downstream Claude job; unreadable counts as paused), or set the repository
+#    variable ESTATE_AUTOMERGE to "off" (stops merges only).
 # 2. claude: only when ANTHROPIC_API_KEY is set. Writes a "next steps" comment on the digest.
 #    It sees only the redacted sweep output and may run exactly `gh issue comment <digest issue>`:
 #    no other issue, no merges, no labels, no pushes.
@@ -56,8 +58,9 @@ jobs:
           args="--json sweep.json --markdown sweep.md --post"
           if [ "$AUTOMERGE" = "true" ]; then args="$args --merge"; fi
           node scripts/estate-sweep.mjs $args
-          cat sweep.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f sweep.md ]; then cat sweep.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.sweep.outputs.digest_issue != ''
         with:
           name: estate-sweep
           path: sweep.*

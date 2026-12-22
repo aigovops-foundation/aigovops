@@ -39,6 +39,11 @@ The two rounded, yellow steps (3 and 6) are a person's. Everything else is autom
 
 - [Queue: tickets waiting for a start label](https://github.com/search?q=org%3Aaigovops-foundation+is%3Aissue+is%3Aopen+label%3Aqueue&type=issues)
 - [Pull requests with green checks](https://github.com/search?q=org%3Aaigovops-foundation+is%3Apr+is%3Aopen+draft%3Afalse+status%3Asuccess&type=pullrequests)
+- Estate pause switch: open an issue labelled `estate-paused` in
+  [aigovops-foundation/aigovops](https://github.com/aigovops-foundation/aigovops/issues?q=is%3Aissue+is%3Aopen+label%3Aestate-paused)
+  to stop nightly triage, the estate sweep (including merges), the Claude worker and Devin starts
+  (unreadable counts as paused; agents never open, close or edit it; close it to resume).
+  `claude-paused` still pauses Claude on its own.
 - Automerge off switch: set `ESTATE_AUTOMERGE` to `off` in this repository's
   [repository variables](https://github.com/aigovops-foundation/aigovops/settings/variables/actions)
 - The rulebook: [WORK.md](WORK.md)

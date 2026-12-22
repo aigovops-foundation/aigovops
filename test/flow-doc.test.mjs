@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const WORK = read("queue/WORK.md");
+const TRIAGE = read("queue/TRIAGE.md");
 const FLOW = read("queue/FLOW.md");
 
 function tableUnder(markdown, heading) {
@@ -87,4 +88,15 @@ test("queue/WORK.md and CONTRIBUTING.md each link to queue/FLOW.md exactly once"
   const links = (md, target) => [...md.matchAll(/\]\(([^)]+)\)/g)].filter((m) => m[1] === target).length;
   assert.equal(links(WORK, "FLOW.md"), 1, "queue/WORK.md");
   assert.equal(links(read("CONTRIBUTING.md"), "queue/FLOW.md"), 1, "CONTRIBUTING.md");
+});
+
+test("queue/WORK.md, queue/TRIAGE.md and queue/FLOW.md agree on the estate-paused switch", () => {
+  for (const [name, doc] of [["queue/WORK.md", WORK], ["queue/TRIAGE.md", TRIAGE], ["queue/FLOW.md", FLOW]]) {
+    assert.match(doc, /`estate-paused`/, `${name} names estate-paused`);
+    assert.match(doc, /aigovops-foundation\/aigovops/, `${name} names aigovops-foundation/aigovops`);
+    assert.match(doc, /cannot be read|unreadable/i, `${name} fails closed when unreadable`);
+    assert.match(doc, /never open, close or edit/i, `${name} forbids agents from mutating the switch`);
+  }
+  assert.match(WORK, /`claude-paused`/, "queue/WORK.md keeps claude-paused");
+  assert.match(FLOW, /`claude-paused`/, "queue/FLOW.md keeps claude-paused");
 });

@@ -14,6 +14,8 @@
 // Private repositories appear in the digest and --json as counts only: no titles, links or names.
 //
 // Unknown is not green: a repository the token cannot read is reported as "no access".
+// Kill switch: any open issue labelled `estate-paused` in aigovops-foundation/aigovops (or an
+// unreadable switch) pauses the whole sweep before it reads, merges, posts or starts anything.
 //
 // Usage: node scripts/estate-sweep.mjs [--markdown <file|->] [--json <file> [--full]] [--post] [--merge]
 // Tokens: ESTATE_TOKEN_<OWNER> (e.g. ESTATE_TOKEN_BOBRAPP), else ESTATE_SWEEP_TOKEN, else GITHUB_TOKEN.
@@ -24,6 +26,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const CONFIG_PATH = join(ROOT, "queue", "estate-repos.json");
+export const PAUSE_REPO = "aigovops-foundation/aigovops";
+export const PAUSE_LABEL = "estate-paused";
 const WRITE_PERMISSIONS = new Set(["admin", "maintain", "write"]);
 const GREEN = new Set(["success", "skipped", "neutral"]);
 const RED_CI = new Set(["failure", "timed_out", "startup_failure", "action_required"]);
@@ -212,7 +216,34 @@ async function sweepRepo(gh, full, config, now, { merge, mergeBudget }) {
   return out;
 }
 
+// Fail-closed estate pause switch: any open issue (not PR) labelled `estate-paused` in
+// aigovops-foundation/aigovops — or any inability to read it — pauses the whole sweep.
+// The sweep never opens, closes or edits this issue.
+export async function checkEstatePaused(gh, { repo = PAUSE_REPO, label = PAUSE_LABEL } = {}) {
+  let res;
+  try {
+    res = await getAll(gh, `/repos/${repo}/issues?state=open&labels=${encodeURIComponent(label)}`);
+  } catch (err) {
+    return { paused: true, reason: `cannot read ${label} switch: ${err.message}` };
+  }
+  if (!res || res.status !== 200 || !Array.isArray(res.data)) {
+    return { paused: true, reason: `cannot read ${label} switch (HTTP ${res?.status ?? "unknown"})` };
+  }
+  const open = res.data.filter((i) => !i.pull_request);
+  if (open.length > 0) {
+    return { paused: true, reason: `${label} is open (${repo}#${open[0].number})`, issues: open.map((i) => i.number) };
+  }
+  return { paused: false };
+}
+
 export async function runSweep({ gh, config, now = Date.now(), merge = false }) {
+  const pause = await checkEstatePaused(gh, {
+    repo: config.pauseRepo || PAUSE_REPO,
+    label: config.pauseLabel || PAUSE_LABEL,
+  });
+  if (pause.paused) {
+    return { generatedAt: new Date(now).toISOString(), merge: false, paused: true, pauseReason: pause.reason, repos: [] };
+  }
   const mergeBudget = { left: config.maxMergesPerRun ?? 10 };
   const repos = [];
   for (const full of config.repos) {
@@ -320,21 +351,25 @@ function arg(argv, name) {
   return i === -1 ? undefined : argv[i + 1];
 }
 
-async function main(argv) {
-  const config = loadConfig();
-  const gh = client();
+export async function main(argv, { gh = client(), config = loadConfig(), env = process.env,
+  write = writeFileSync, out = process.stdout, err = process.stderr } = {}) {
   const result = await runSweep({ gh, config, merge: argv.includes("--merge") });
+  if (result.paused) {
+    err.write(`estate-paused: ${result.pauseReason}; exiting quietly.\n`);
+    return result;
+  }
   const markdown = renderDigest(result, config);
   const jsonOut = arg(argv, "--json");
-  if (jsonOut) writeFileSync(jsonOut, JSON.stringify(argv.includes("--full") ? result : publicView(result), null, 1) + "\n");
+  if (jsonOut) write(jsonOut, JSON.stringify(argv.includes("--full") ? result : publicView(result), null, 1) + "\n");
   const mdOut = arg(argv, "--markdown");
-  if (mdOut && mdOut !== "-") writeFileSync(mdOut, markdown);
-  if (!mdOut || mdOut === "-") process.stdout.write(markdown);
+  if (mdOut && mdOut !== "-") write(mdOut, markdown);
+  if (!mdOut || mdOut === "-") out.write(markdown);
   if (argv.includes("--post")) {
     const posted = await postDigest(gh, config, markdown);
-    console.error(`digest posted: ${posted.comment}`);
-    if (process.env.GITHUB_OUTPUT) writeFileSync(process.env.GITHUB_OUTPUT, `digest_issue=${posted.issue}\n`, { flag: "a" });
+    err.write(`digest posted: ${posted.comment}\n`);
+    if (env.GITHUB_OUTPUT) write(env.GITHUB_OUTPUT, `digest_issue=${posted.issue}\n`, { flag: "a" });
   }
+  return result;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
