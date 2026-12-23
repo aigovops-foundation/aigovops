@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateAutomerge, getAll, publicView, redactReason, renderDigest, runSweep, tokenFor } from "../scripts/estate-sweep.mjs";
+import { checkEstatePaused, evaluateAutomerge, getAll, main, PAUSE_LABEL, PAUSE_REPO, publicView, redactReason, renderDigest, runSweep, tokenFor } from "../scripts/estate-sweep.mjs";
 
 const config = { automergeLabel: "automerge", holdLabels: ["hold", "do-not-merge", "blocked"], maxMergesPerRun: 10,
   staleDays: 30, mergeMethod: { default: "squash" }, repos: ["acme/site"] };
@@ -106,6 +106,7 @@ const listed = { number: 7, title: "docs: fix", html_url: "https://github.com/ac
   user: { login: "devin" }, labels: [{ name: "automerge" }], created_at: "2026-11-25T00:00:00Z",
   updated_at: "2026-11-26T00:00:00Z", head: { sha: "abc" } };
 const base = {
+  [`GET /repos/${PAUSE_REPO}/issues`]: { status: 200, data: [] },
   "GET /repos/acme/site": { status: 200, data: { default_branch: "main", archived: false } },
   "GET /repos/acme/site/actions/runs": { status: 200, data: { workflow_runs: [
     { name: "ci", status: "completed", conclusion: "success", html_url: "u1" },
@@ -147,7 +148,7 @@ test("the merge cap stops merges once reached", async () => {
 });
 
 test("an unreadable repository is reported as no access, not green", async () => {
-  const { gh } = fakeGitHub({});
+  const { gh } = fakeGitHub({ [`GET /repos/${PAUSE_REPO}/issues`]: { status: 200, data: [] } });
   const result = await runSweep({ gh, config, now: NOW });
   assert.equal(result.repos[0].access, false);
   assert.match(renderDigest(result, config), /\| site \| no access \|/);
@@ -188,4 +189,68 @@ test("the timeline is read past its first 100 entries, so a late label still cou
   assert.equal(res.data.at(-1).event, "labeled");
   const capped = await getAll(async () => ({ status: 200, data: Array(100).fill({}) }), "/x", 2);
   assert.equal(capped.status, 206);
+});
+
+test("open estate-paused issue stops the sweep before reading, merging, posting or starting anything", async () => {
+  const { gh, calls } = fakeGitHub({
+    ...base,
+    [`GET /repos/${PAUSE_REPO}/issues`]: { status: 200, data: [{ number: 999, labels: [{ name: PAUSE_LABEL }] }] },
+  });
+  const writes = [];
+  const removed = [];
+  let stderr = "";
+  const result = await main(["--json", "sweep.json", "--markdown", "sweep.md", "--post", "--merge"], {
+    gh, config, env: { GITHUB_OUTPUT: "gh.out" },
+    write: (p, data) => writes.push({ p, data }),
+    remove: (p) => removed.push(p),
+    out: { write: () => { throw new Error("should not write stdout when paused"); } },
+    err: { write: (s) => { stderr += s; } },
+  });
+  assert.equal(result.paused, true);
+  assert.equal(result.merge, false);
+  assert.deepEqual(result.repos, []);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].method, "GET");
+  assert.match(calls[0].path, new RegExp(`^/repos/${PAUSE_REPO}/issues\\?state=open&labels=${PAUSE_LABEL}`));
+  assert.equal(writes.length, 0);
+  assert.deepEqual(removed, ["sweep.json", "sweep.md"]);
+  assert.match(stderr, /estate-paused/);
+});
+
+for (const [label, handler] of [
+  ["HTTP 500", async () => ({ status: 500, data: { message: "boom" } })],
+  ["HTTP 403", async () => ({ status: 403, data: { message: "rate limit" } })],
+  ["HTTP 404", async () => ({ status: 404, data: { message: "Not Found" } })],
+  ["network error", async () => { throw new Error("ECONNRESET"); }],
+]) {
+  test(`unreadable estate-paused switch (${label}) counts as paused and merges/starts nothing`, async () => {
+    const calls = [];
+    const gh = async (method, path, body) => {
+      calls.push({ method, path, body });
+      return handler(method, path, body);
+    };
+    const writes = [];
+    const removed = [];
+    const result = await main(["--json", "sweep.json", "--markdown", "-", "--post", "--merge"], {
+      gh, config, env: { GITHUB_OUTPUT: "gh.out" },
+      write: (p, data) => writes.push({ p, data }),
+      remove: (p) => removed.push(p),
+      out: { write: () => { throw new Error("should not write stdout when switch unreadable"); } },
+      err: { write: () => {} },
+    });
+    assert.equal(result.paused, true);
+    assert.equal(result.merge, false);
+    assert.deepEqual(result.repos, []);
+    assert.equal(calls.length, 1);
+    assert.equal(calls.some((c) => c.method !== "GET"), false);
+    assert.equal(writes.length, 0);
+    assert.deepEqual(removed, ["sweep.json"]);
+  });
+}
+
+test("checkEstatePaused ignores pull requests and only pauses on an open issue", async () => {
+  const { gh } = fakeGitHub({
+    [`GET /repos/${PAUSE_REPO}/issues`]: { status: 200, data: [{ number: 12, pull_request: {} }] },
+  });
+  assert.deepEqual(await checkEstatePaused(gh), { paused: false });
 });

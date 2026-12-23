@@ -11,6 +11,7 @@ start labels to other tickets. Merging remains human-only.
 
 ## Steps
 
+0. Pause check. Before doing anything else, check for an open issue labelled `estate-paused` in `aigovops-foundation/aigovops`. If one is open, or if it cannot be read, exit quietly: make no comments, label changes, batches or digest entry, and stop. Never open, close or edit an `estate-paused` issue; closing it lets triage carry on.
 1. Collect. On every nightly run, scan for all open `queue` issues without `triaged`, including tickets filed after the last run. Most live in aigovops-foundation/aigovops.
    - If a ticket already has a start label, `in-progress` or `blocked`, record its current state in the digest and add `triaged`. Do not close, batch, reroute or start it.
    - Send the others through steps 2–4. Recheck previously deferred `blocked-by` tickets in step 4 if they are still open, unstarted, not `in-progress` and not `blocked`.
