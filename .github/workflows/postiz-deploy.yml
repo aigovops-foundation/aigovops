@@ -1,0 +1,35 @@
+name: postiz-deploy
+
+# The self-hosted Postiz package in deploy/postiz: the compose file must parse, and the stack must
+# come up and answer. Runs only when that folder or this file changes; the images are a few GB.
+on:
+  push:
+    branches: [main]
+    paths: ["deploy/postiz/**", ".github/workflows/postiz-deploy.yml"]
+  pull_request:
+    paths: ["deploy/postiz/**", ".github/workflows/postiz-deploy.yml"]
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+concurrency:
+  group: postiz-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose -f deploy/postiz/docker-compose.yml config
+      - run: docker compose --env-file deploy/postiz/env.example -f deploy/postiz/docker-compose.yml --profile caddy config --quiet
+      - run: bash -n deploy/postiz/deploy.sh deploy/postiz/backup.sh deploy/postiz/preflight.sh deploy/postiz/smoke.sh
+
+  smoke:
+    needs: config
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stack up, GET /api/public/v1/integrations answers 401 without a key
+        run: deploy/postiz/smoke.sh

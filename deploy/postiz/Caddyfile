@@ -1,0 +1,10 @@
+# Used by the `caddy` profile. Caddy gets and renews the certificate by itself once the
+# domain's A record points at this host. Uploaded pictures are served at /uploads over https,
+# which is what LinkedIn fetches.
+{$POSTIZ_DOMAIN} {
+	encode gzip
+	request_body {
+		max_size 100MB
+	}
+	reverse_proxy postiz:5000
+}
