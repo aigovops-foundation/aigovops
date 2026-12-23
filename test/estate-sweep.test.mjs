@@ -197,10 +197,12 @@ test("open estate-paused issue stops the sweep before reading, merging, posting 
     [`GET /repos/${PAUSE_REPO}/issues`]: { status: 200, data: [{ number: 999, labels: [{ name: PAUSE_LABEL }] }] },
   });
   const writes = [];
+  const removed = [];
   let stderr = "";
   const result = await main(["--json", "sweep.json", "--markdown", "sweep.md", "--post", "--merge"], {
     gh, config, env: { GITHUB_OUTPUT: "gh.out" },
     write: (p, data) => writes.push({ p, data }),
+    remove: (p) => removed.push(p),
     out: { write: () => { throw new Error("should not write stdout when paused"); } },
     err: { write: (s) => { stderr += s; } },
   });
@@ -211,6 +213,7 @@ test("open estate-paused issue stops the sweep before reading, merging, posting 
   assert.equal(calls[0].method, "GET");
   assert.match(calls[0].path, new RegExp(`^/repos/${PAUSE_REPO}/issues\\?state=open&labels=${PAUSE_LABEL}`));
   assert.equal(writes.length, 0);
+  assert.deepEqual(removed, ["sweep.json", "sweep.md"]);
   assert.match(stderr, /estate-paused/);
 });
 
@@ -227,9 +230,11 @@ for (const [label, handler] of [
       return handler(method, path, body);
     };
     const writes = [];
-    const result = await main(["--json", "sweep.json", "--markdown", "sweep.md", "--post", "--merge"], {
+    const removed = [];
+    const result = await main(["--json", "sweep.json", "--markdown", "-", "--post", "--merge"], {
       gh, config, env: { GITHUB_OUTPUT: "gh.out" },
       write: (p, data) => writes.push({ p, data }),
+      remove: (p) => removed.push(p),
       out: { write: () => { throw new Error("should not write stdout when switch unreadable"); } },
       err: { write: () => {} },
     });
@@ -239,6 +244,7 @@ for (const [label, handler] of [
     assert.equal(calls.length, 1);
     assert.equal(calls.some((c) => c.method !== "GET"), false);
     assert.equal(writes.length, 0);
+    assert.deepEqual(removed, ["sweep.json"]);
   });
 }
 

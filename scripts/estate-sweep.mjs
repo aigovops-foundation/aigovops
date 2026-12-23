@@ -20,7 +20,7 @@
 // Usage: node scripts/estate-sweep.mjs [--markdown <file|->] [--json <file> [--full]] [--post] [--merge]
 // Tokens: ESTATE_TOKEN_<OWNER> (e.g. ESTATE_TOKEN_BOBRAPP), else ESTATE_SWEEP_TOKEN, else GITHUB_TOKEN.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -352,16 +352,18 @@ function arg(argv, name) {
 }
 
 export async function main(argv, { gh = client(), config = loadConfig(), env = process.env,
-  write = writeFileSync, out = process.stdout, err = process.stderr } = {}) {
+  write = writeFileSync, remove = (p) => rmSync(p, { force: true }), out = process.stdout, err = process.stderr } = {}) {
   const result = await runSweep({ gh, config, merge: argv.includes("--merge") });
+  const jsonOut = arg(argv, "--json");
+  const mdOut = arg(argv, "--markdown");
   if (result.paused) {
+    if (jsonOut) remove(jsonOut);
+    if (mdOut && mdOut !== "-") remove(mdOut);
     err.write(`estate-paused: ${result.pauseReason}; exiting quietly.\n`);
     return result;
   }
   const markdown = renderDigest(result, config);
-  const jsonOut = arg(argv, "--json");
   if (jsonOut) write(jsonOut, JSON.stringify(argv.includes("--full") ? result : publicView(result), null, 1) + "\n");
-  const mdOut = arg(argv, "--markdown");
   if (mdOut && mdOut !== "-") write(mdOut, markdown);
   if (!mdOut || mdOut === "-") out.write(markdown);
   if (argv.includes("--post")) {
